@@ -276,10 +276,26 @@ export function FissuresCard({
     () =>
       allowedTabs.map((tab) => ({
         value: tab.key,
-        label:
-          !placeTabsInHeader && tab.key === 'void-storm' ? '风暴' : tab.label,
+        label: (
+          <span className="inline-flex items-center gap-1 tabular-nums">
+            <span>
+              {!placeTabsInHeader && tab.key === 'void-storm'
+                ? '风暴'
+                : tab.label}
+            </span>
+            <span className="wf-micro opacity-65">
+              <SlidingNumber value={countByTab[tab.key]} />
+            </span>
+          </span>
+        ),
       })),
-    [allowedTabs, placeTabsInHeader],
+    [
+      allowedTabs,
+      placeTabsInHeader,
+      countByTab.normal,
+      countByTab['steel-path'],
+      countByTab['void-storm'],
+    ],
   )
 
   const defaultCategorySegmentItems = useMemo<
@@ -534,7 +550,7 @@ export function FissuresCard({
       >
         {/* 顶部控制区固定不随列表滚走（相对定位并抬升 z-20，确保任务筛选浮层始终盖在纪元行与列表上方） */}
         <div className="relative z-20 shrink-0 space-y-2">
-          {/* 窄卡或移动端：左侧紧凑模式切换（普通 / 钢铁 / 风暴），右侧紧邻任务筛选与关注 */}
+          {/* 窄卡或移动端：左侧紧凑模式切换（普通 / 钢铁 / 风暴 + 裂缝数，自适应占满剩余宽度），右侧紧邻任务筛选与关注 */}
           {placeFiltersWithTabs && (
             <div className="relative z-20 flex items-center justify-between gap-1.5">
               {allowedTabs.length > 1 ? (
@@ -543,6 +559,8 @@ export function FissuresCard({
                   value={effectiveActiveTab}
                   onChange={(nextTab) => setFissureTab(nextTab)}
                   asTabs
+                  fullWidth
+                  equalSlots
                   size="sm"
                   radius={999}
                   inset={2}
@@ -551,7 +569,7 @@ export function FissuresCard({
                   disabled={isEditMode}
                   draggable={!isEditMode}
                   aria-label="虚空裂缝分类切换"
-                  className="shrink-0 [--rs-h:26px] [--rs-font:12px] [--rs-pad:7px] [--rs-min:32px]"
+                  className="min-w-0 flex-1 [--rs-h:26px] [--rs-font:12px] [--rs-pad:4px] [--rs-min:0px]"
                 />
               ) : (
                 <span />

@@ -282,27 +282,39 @@ export function HeaderBar({
 
           {/* 右侧时间与操作区（北京时间与刷新退回轻盈无框/幽灵态，打破胶囊同权排队感） */}
           <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:flex-nowrap sm:gap-1.5 lg:gap-2">
-            {/* 实时北京时间显示（轻盈无框态；1280px 及以上完整显示「北京时间」，中窄屏自动精简前缀防挤压） */}
+            {/* 实时北京时间显示（轻盈无框极简态，悬停提示北京时间） */}
             <div
               className="wf-body inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap px-1 text-[var(--text-secondary)] tabular-nums sm:px-1.5"
               title="所有重置时间与具体时刻均按北京时间（UTC+8）换算"
             >
               <Clock className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
-              <span className="hidden xl:inline">北京时间</span>
               <span className="font-semibold text-[var(--text-primary)]">
                 {formatBeijingClock(nowMs)}
               </span>
             </div>
 
-          {/* 立即刷新（M12.5 StatusMark 三态单 SVG 形变，锁定最小宽度零横向晃动） */}
+          {/* 立即刷新（M12.5 StatusMark 三态单 SVG 形变，纯图标极简按钮） */}
           <button
             type="button"
             onClick={onManualRefresh}
             onMouseEnter={() => setHoveredBtn('refresh')}
             onMouseLeave={() => setHoveredBtn((cur) => (cur === 'refresh' ? null : cur))}
             disabled={refreshDisabled}
+            aria-label={
+              justSynced
+                ? '已同步最新状态'
+                : isRefreshing
+                  ? '正在同步世界状态'
+                  : cooldownRemainingSec > 0
+                    ? `刷新冷却中（${cooldownRemainingSec}s）`
+                    : '立即刷新'
+            }
             title={refreshTooltip}
-            className={`wf-body inline-flex h-8 min-w-[92px] cursor-pointer items-center justify-center gap-1.5 rounded-full px-2.5 transition-colors disabled:cursor-not-allowed tabular-nums ${
+            className={`wf-body inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded-full transition-colors disabled:cursor-not-allowed tabular-nums ${
+              cooldownRemainingSec > 0 && !justSynced && !isRefreshing
+                ? 'px-2'
+                : 'w-8'
+            } ${
               justSynced
                 ? 'bg-[var(--accent-soft)] font-semibold text-[var(--accent-text)]'
                 : refreshMarkState === 'error'
@@ -325,15 +337,11 @@ export function HeaderBar({
                       : 'text-[var(--text-muted)]'
               }
             />
-            <span>
-              {justSynced
-                ? '已同步'
-                : isRefreshing
-                  ? '同步中...'
-                  : cooldownRemainingSec > 0
-                    ? `冷却 (${cooldownRemainingSec}s)`
-                    : '立即刷新'}
-            </span>
+            {cooldownRemainingSec > 0 && !justSynced && !isRefreshing && (
+              <span className="wf-micro text-[var(--text-secondary)]">
+                {cooldownRemainingSec}s
+              </span>
+            )}
           </button>
 
           <span

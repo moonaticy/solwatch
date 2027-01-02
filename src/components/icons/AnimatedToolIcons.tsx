@@ -214,7 +214,7 @@ export function AnimatedLayoutGridIcon({
         y="3"
         rx="1.5"
         initial={false}
-        animate={animate ? { x: 2.3, y: 2.3 } : { x: 3, y: 3 }}
+        animate={animate ? { x: -0.7, y: -0.7 } : { x: 0, y: 0 }}
         transition={{ duration: 0.2, ease: EASE_OUT }}
       />
       <motion.rect
@@ -224,7 +224,7 @@ export function AnimatedLayoutGridIcon({
         y="3"
         rx="1.5"
         initial={false}
-        animate={animate ? { x: 14.7, y: 2.3 } : { x: 14, y: 3 }}
+        animate={animate ? { x: 0.7, y: -0.7 } : { x: 0, y: 0 }}
         transition={{ duration: 0.2, delay: animate ? 0.02 : 0, ease: EASE_OUT }}
       />
       <motion.rect
@@ -234,7 +234,7 @@ export function AnimatedLayoutGridIcon({
         y="14"
         rx="1.5"
         initial={false}
-        animate={animate ? { x: 14.7, y: 14.7 } : { x: 14, y: 14 }}
+        animate={animate ? { x: 0.7, y: 0.7 } : { x: 0, y: 0 }}
         transition={{ duration: 0.2, delay: animate ? 0.04 : 0, ease: EASE_OUT }}
       />
       <motion.rect
@@ -244,7 +244,7 @@ export function AnimatedLayoutGridIcon({
         y="14"
         rx="1.5"
         initial={false}
-        animate={animate ? { x: 2.3, y: 14.7 } : { x: 3, y: 14 }}
+        animate={animate ? { x: -0.7, y: 0.7 } : { x: 0, y: 0 }}
         transition={{ duration: 0.2, delay: animate ? 0.06 : 0, ease: EASE_OUT }}
       />
     </svg>
