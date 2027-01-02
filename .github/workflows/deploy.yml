@@ -34,25 +34,13 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Build desktop hot-update bundle
-        env:
-          VITE_BASE_PATH: /
-        run: |
-          npm run build
-          rm -rf dist-hot-update
-          mv dist dist-hot-update
-
-      - name: Build GitHub Pages production bundle
-        env:
-          VITE_BASE_PATH: /solwatch/
+      - name: Build production bundle
         run: npm run build
 
       - name: Package hot-update bundle and manifest
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          node scripts/generate-hot-update.mjs --source dist-hot-update --out dist/updates
-          rm -rf dist-hot-update
+        run: node scripts/generate-hot-update.mjs --source dist --out dist/updates
 
       - name: Setup Pages
         uses: actions/configure-pages@v6

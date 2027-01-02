@@ -11,9 +11,9 @@ interface VersionManifest {
 }
 
 function getVersionManifestUrl(): string {
-  const baseUrl = import.meta.env.BASE_URL || '/'
-  const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`
-  return `${normalizedBase}version.json?t=${Date.now()}`
+  const url = new URL('version.json', window.location.href)
+  url.searchParams.set('t', String(Date.now()))
+  return url.toString()
 }
 
 export interface WebVersionCheckState {

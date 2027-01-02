@@ -71,11 +71,6 @@ export default defineConfig(({ command, mode }) => {
   const isTauriBuild = Boolean(processEnv?.TAURI_ENV_PLATFORM)
   const isNetlifyDeploy =
     !isTauriBuild && (processEnv?.NETLIFY === 'true' || env.NETLIFY === 'true')
-  const basePath = isTauriBuild
-    ? '/'
-    : command === 'build'
-      ? env.VITE_BASE_PATH || (isNetlifyDeploy ? '/' : '/solwatch/')
-      : '/'
 
   const buildTime = getBeijingTimestampInfo()
   const appVersion =
@@ -98,7 +93,7 @@ export default defineConfig(({ command, mode }) => {
   }
 
   return {
-  base: basePath,
+  base: './',
   clearScreen: false,
   define: {
     __SOLWATCH_NETLIFY_DEPLOY__: JSON.stringify(isNetlifyDeploy),
