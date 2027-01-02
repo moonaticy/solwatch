@@ -277,7 +277,7 @@ export function FissuresCard({
       allowedTabs.map((tab) => ({
         value: tab.key,
         label: (
-          <span className="inline-flex items-center gap-1 tabular-nums">
+          <span className="inline-flex items-center gap-0.5 tabular-nums">
             <span>
               {!placeTabsInHeader && tab.key === 'void-storm'
                 ? '风暴'
@@ -569,7 +569,7 @@ export function FissuresCard({
                   disabled={isEditMode}
                   draggable={!isEditMode}
                   aria-label="虚空裂缝分类切换"
-                  className="min-w-0 flex-1 [--rs-h:26px] [--rs-font:12px] [--rs-pad:4px] [--rs-min:0px]"
+                  className="min-w-0 flex-1 ![--rs-h:26px] ![--rs-font:12px] ![--rs-pad:4px] ![--rs-min:0px] [&_.rubber-segment\_\_item]:!px-1"
                 />
               ) : (
                 <span />
