@@ -243,8 +243,8 @@ export interface FissureFilterPrefs {
   highlightedMissions: string[]
 }
 
-/** 12 列 4px 精细垂直网格 + 同行对齐 + 双页（实时信息 / 长期信息）架构版本号（v35：新增 1999 日历与氏族每周倡议 2 张主卡） */
-export const LAYOUT_SCHEMA_VERSION = 35
+/** 12 列 4px 精细垂直网格 + 同行对齐 + 双页（实时信息 / 长期信息）架构版本号（v36：实时信息首行改为 世界状态(6)+虚空裂缝(3)+仲裁(3)，底行警报扩宽为 6） */
+export const LAYOUT_SCHEMA_VERSION = 36
 
 export type BuiltInScenePresetId = 'default' | 'weekly' | 'daily'
 
@@ -828,11 +828,21 @@ const DEFAULT_12COL_LAYOUT: BreakpointLayoutMap = {
     i: 'fissures',
     x: 6,
     y: 0,
-    w: 6,
+    w: 3,
     h: 168,
-    minW: 6,
+    minW: 3,
     maxW: 12,
     minH: 48,
+  },
+  arbitration: {
+    i: 'arbitration',
+    x: 9,
+    y: 0,
+    w: 3,
+    h: 168,
+    minW: 3,
+    maxW: 6,
+    minH: 28,
   },
   areaBounties: {
     i: 'areaBounties',
@@ -864,21 +874,11 @@ const DEFAULT_12COL_LAYOUT: BreakpointLayoutMap = {
     maxW: 12,
     minH: 48,
   },
-  arbitration: {
-    i: 'arbitration',
-    x: 0,
-    y: 752,
-    w: 3,
-    h: 120,
-    minW: 3,
-    maxW: 6,
-    minH: 28,
-  },
   alerts: {
     i: 'alerts',
-    x: 3,
+    x: 0,
     y: 752,
-    w: 3,
+    w: 6,
     h: 120,
     minW: 3,
     maxW: 6,
@@ -1627,14 +1627,14 @@ const BUILTIN_DESKTOP_ROW_SPECS: Record<BuiltInScenePresetId, PerPageRowSpecs> =
       realtime: [
         [
           ['openWorlds', 6],
-          ['fissures', 6],
+          ['fissures', 3],
+          ['arbitration', 3],
         ],
         [['areaBounties', 12]],
         [['fornaxBounties', 12]],
         [['plainBounties', 12]],
         [
-          ['arbitration', 3],
-          ['alerts', 3],
+          ['alerts', 6],
           ['invasions', 6],
         ],
       ],
@@ -1663,11 +1663,11 @@ const BUILTIN_DESKTOP_ROW_SPECS: Record<BuiltInScenePresetId, PerPageRowSpecs> =
       realtime: [
         [
           ['openWorlds', 6],
-          ['fissures', 6],
+          ['fissures', 3],
+          ['arbitration', 3],
         ],
         [
-          ['arbitration', 3],
-          ['alerts', 3],
+          ['alerts', 6],
           ['invasions', 6],
         ],
         [['areaBounties', 12]],
@@ -1699,11 +1699,11 @@ const BUILTIN_DESKTOP_ROW_SPECS: Record<BuiltInScenePresetId, PerPageRowSpecs> =
       realtime: [
         [
           ['openWorlds', 6],
-          ['fissures', 6],
+          ['fissures', 3],
+          ['arbitration', 3],
         ],
         [
-          ['arbitration', 3],
-          ['alerts', 3],
+          ['alerts', 6],
           ['invasions', 6],
         ],
         [['areaBounties', 12]],

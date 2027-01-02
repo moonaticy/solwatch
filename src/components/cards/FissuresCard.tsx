@@ -75,6 +75,16 @@ const VOID_TIER_ICON_MAP: Record<VoidTierCode, GameIconId> = {
   VoidT6: 'relic-omnia',
 }
 
+/** 四分之一宽度下裂缝纪元单字缩写（拉回二分之一宽度 w >= 6 时自动复原完整名称） */
+const VOID_TIER_SHORT_LABELS: Record<VoidTierCode, string> = {
+  VoidT1: '古',
+  VoidT2: '前',
+  VoidT3: '中',
+  VoidT4: '后',
+  VoidT5: '魂',
+  VoidT6: '全',
+}
+
 export function FissuresCard({
   data,
   nowMs,
@@ -93,6 +103,7 @@ export function FissuresCard({
     soloScrollMaxHeightPx,
   } = useCardLayout()
   const isTwoColList = gridW >= 8
+  const isCompactTierLabels = isGridMode && gridW <= 4
   const placeTabsInHeader = isGridMode && gridW >= 6
   const isSoloScrollMode =
     isRowAlignBrowse && !isAnchoredScrollCard && soloScrollMaxHeightPx !== null
@@ -479,31 +490,53 @@ export function FissuresCard({
             />
           )}
 
-          {/* 完整纪元（全部 / 古纪 / 前纪 / 中纪 / 后纪 / 安魂 / 全能）与紧凑任务下拉单行排布 */}
-          <div className="flex flex-nowrap items-center justify-between gap-1.5">
-            <div className="flex min-w-0 flex-nowrap items-center gap-[3px]">
+          {/* 完整纪元（w<=4 缩写为 全/古/前/中/后/魂/全 并换行排布任务筛选；拉回 w>=6 自动复原完整文案与单行排布） */}
+          <div
+            className={`flex gap-1.5 ${
+              isCompactTierLabels
+                ? 'flex-col'
+                : 'flex-nowrap items-center justify-between'
+            }`}
+          >
+            <div
+              className={
+                isCompactTierLabels
+                  ? 'grid grid-cols-7 gap-1'
+                  : 'flex min-w-0 flex-nowrap items-center gap-[3px]'
+              }
+            >
               <SelectChip
                 size="sm"
                 selected={selectedTier === 'ALL'}
+                showCheckmark={!isCompactTierLabels}
+                title={`全部（${tierCounts.ALL}）`}
                 onClick={() => setFissureTier('ALL')}
-                className={`!h-6 shrink-0 !px-[5px] !text-[12px] tabular-nums ${
+                className={`!h-6 shrink-0 tabular-nums ${
+                  isCompactTierLabels
+                    ? 'w-full justify-center !px-0 !text-[12px]'
+                    : '!px-[5px] !text-[12px]'
+                } ${
                   selectedTier !== 'ALL' && tierCounts.ALL === 0
                     ? 'opacity-55'
                     : ''
                 }`}
               >
-                <span className="inline-flex items-center gap-[2px]">
-                  <span>全部</span>
-                  <span
-                    className={`wf-micro rounded-full px-[3px] ${
-                      selectedTier === 'ALL'
-                        ? 'bg-[color-mix(in_srgb,var(--accent-on-solid)_20%,transparent)] text-[var(--accent-on-solid)]'
-                        : 'bg-black/[0.06] text-[var(--text-secondary)] dark:bg-white/[0.08]'
-                    }`}
-                  >
-                    <SlidingNumber value={tierCounts.ALL} />
+                {isCompactTierLabels ? (
+                  <span>全</span>
+                ) : (
+                  <span className="inline-flex items-center gap-[2px]">
+                    <span>全部</span>
+                    <span
+                      className={`wf-micro rounded-full px-[3px] ${
+                        selectedTier === 'ALL'
+                          ? 'bg-[color-mix(in_srgb,var(--accent-on-solid)_20%,transparent)] text-[var(--accent-on-solid)]'
+                          : 'bg-black/[0.06] text-[var(--text-secondary)] dark:bg-white/[0.08]'
+                      }`}
+                    >
+                      <SlidingNumber value={tierCounts.ALL} />
+                    </span>
                   </span>
-                </span>
+                )}
               </SelectChip>
               {VOID_TIER_LIST.map((tier) => {
                 const active = selectedTier === tier.code
@@ -513,32 +546,43 @@ export function FissuresCard({
                     key={tier.code}
                     size="sm"
                     selected={active}
-                    title={tier.name}
+                    showCheckmark={!isCompactTierLabels}
+                    title={`${tier.name}（${count}）`}
                     onClick={() =>
                       setFissureTier(active ? 'ALL' : tier.code)
                     }
-                    className={`!h-6 shrink-0 !px-[5px] !text-[12px] tabular-nums ${
-                      !active && count === 0 ? 'opacity-55' : ''
-                    }`}
+                    className={`!h-6 shrink-0 tabular-nums ${
+                      isCompactTierLabels
+                        ? 'w-full justify-center !px-0 !text-[12px]'
+                        : '!px-[5px] !text-[12px]'
+                    } ${!active && count === 0 ? 'opacity-55' : ''}`}
                   >
-                    <span className="inline-flex items-center gap-[2px]">
-                      <span>{tier.name}</span>
-                      <span
-                        className={`wf-micro rounded-full px-[3px] ${
-                          active
-                            ? 'bg-[color-mix(in_srgb,var(--accent-on-solid)_20%,transparent)] text-[var(--accent-on-solid)]'
-                            : 'bg-black/[0.06] text-[var(--text-secondary)] dark:bg-white/[0.08]'
-                        }`}
-                      >
-                        <SlidingNumber value={count} />
+                    {isCompactTierLabels ? (
+                      <span>{VOID_TIER_SHORT_LABELS[tier.code]}</span>
+                    ) : (
+                      <span className="inline-flex items-center gap-[2px]">
+                        <span>{tier.name}</span>
+                        <span
+                          className={`wf-micro rounded-full px-[3px] ${
+                            active
+                              ? 'bg-[color-mix(in_srgb,var(--accent-on-solid)_20%,transparent)] text-[var(--accent-on-solid)]'
+                              : 'bg-black/[0.06] text-[var(--text-secondary)] dark:bg-white/[0.08]'
+                          }`}
+                        >
+                          <SlidingNumber value={count} />
+                        </span>
                       </span>
-                    </span>
+                    )}
                   </SelectChip>
                 )
               })}
             </div>
 
-            <div className="flex shrink-0 items-center gap-1">
+            <div
+              className={`flex shrink-0 items-center gap-1 ${
+                isCompactTierLabels ? 'justify-between' : ''
+              }`}
+            >
               <SearchableSelect
                 size="sm"
                 compact
@@ -640,7 +684,7 @@ export function FissuresCard({
 
               return (
                 <div
-                  className={`flex items-center justify-between gap-2.5 rounded-[var(--radius-item)] border transition-colors ${
+                  className={`flex items-center justify-between gap-2 rounded-[var(--radius-item)] border transition-colors ${
                     isHighlightedMission
                       ? 'wf-mission-highlight-panel'
                       : 'border-[var(--border-hairline)] bg-[var(--bg-panel)]'
@@ -648,9 +692,15 @@ export function FissuresCard({
                     isTwoColList
                       ? 'hover:border-[var(--accent-border)] hover:bg-[var(--bg-panel-hover)]'
                       : ''
-                  } ${isSpaciousHeight ? 'px-3.5 py-2' : 'px-3 py-1.5'}`}
+                  } ${
+                    isCompactTierLabels
+                      ? 'px-2.5 py-1.5'
+                      : isSpaciousHeight
+                        ? 'px-3.5 py-2'
+                        : 'px-3 py-1.5'
+                  }`}
                 >
-                  <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex min-w-0 items-center gap-1.5">
                     {hasCustomTierIcon && (
                       <span
                         data-sem-tone={semTone}
@@ -662,9 +712,16 @@ export function FissuresCard({
 
                     <span
                       data-sem-tone={semTone}
-                      className="wf-badge wf-sem-badge min-w-[2.5rem]"
+                      title={item.tierName}
+                      className={`wf-badge wf-sem-badge shrink-0 ${
+                        isCompactTierLabels
+                          ? 'min-w-[1.625rem] justify-center !px-1.5'
+                          : 'min-w-[2.5rem]'
+                      }`}
                     >
-                      {item.tierName}
+                      {isCompactTierLabels
+                        ? VOID_TIER_SHORT_LABELS[item.tierCode]
+                        : item.tierName}
                     </span>
 
                     <div className="min-w-0">

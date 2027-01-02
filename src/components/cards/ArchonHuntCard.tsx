@@ -120,10 +120,10 @@ export function ArchonHuntCard({
     maxChromeDeltaPx: 16,
     resetKey: nextBoss ? 'with-next' : 'solo',
   })
-  const panelPadYExtra = Math.floor(balance.chromeDeltaPx / 4)
+  const panelPadYExtra = Math.floor(balance.chromeDeltaPx / 3)
   const outerGapExtra = nextBoss
-    ? panelPadYExtra
-    : balance.chromeDeltaPx - panelPadYExtra * 2
+    ? Math.min(panelPadYExtra, balance.chromeDeltaPx - panelPadYExtra * 2)
+    : 0
   const baseOuterGap = isNarrowWidth ? 8 : 10
   const basePanelPadY = isNarrowWidth ? 8 : 10
   const baseItemPadY = isNarrowWidth ? 6 : 8
@@ -276,202 +276,207 @@ export function ArchonHuntCard({
             style={{ gap: `${baseOuterGap + outerGapExtra}px` }}
             className="flex flex-col overflow-x-hidden"
           >
-            {/* 顶部 Boss 与源力石横幅（1/4 宽采用左双行、右垂直居中打卡结构，杜绝换行抖动） */}
+            {/* 本周 Boss 奖励与 3 阶段任务合并为单一整框 L2 面板 */}
             <div
               ref={bannerRef}
-              className={`shrink-0 rounded-[var(--radius-panel)] border transition-colors duration-150 ${
-                isQuarterWidth
-                  ? 'flex items-center justify-between gap-2 px-2.5 py-2'
-                  : isNarrowWidth
-                    ? 'flex flex-wrap items-center justify-between gap-2 px-3 py-2'
-                    : 'flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5'
+              style={{
+                paddingBlock: `${basePanelPadY + panelPadYExtra}px`,
+              }}
+              className={`flex flex-col gap-2 rounded-[var(--radius-panel)] border transition-colors duration-150 ${
+                isNarrowWidth ? 'px-2' : 'px-2.5'
               } ${
                 isDone
                   ? 'border-[var(--accent-border)] bg-[color-mix(in_srgb,var(--accent)_5%,var(--bg-panel))]'
                   : 'border-[var(--border-hairline)] bg-[var(--bg-panel)]'
               }`}
             >
-              {isQuarterWidth ? (
-                <>
-                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                    <div className="flex min-w-0 items-center">
+              {/* 顶部本周 Boss 与源力石横幅 */}
+              <div
+                className={`shrink-0 border-b border-[var(--border-hairline)] pb-2 ${
+                  isQuarterWidth
+                    ? 'flex items-center justify-between gap-2 px-0.5'
+                    : 'flex flex-wrap items-center justify-between gap-2 px-1'
+                }`}
+              >
+                {isQuarterWidth ? (
+                  <>
+                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                      <div className="flex min-w-0 items-center">
+                        <span
+                          data-sem-tone={shardTone}
+                          data-has-dot="true"
+                          className="wf-badge wf-sem-badge max-w-full gap-1.5"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="wf-sem-dot h-1.5 w-1.5 shrink-0 rounded-full"
+                          />
+                          <span className="truncate">{data.shardName}</span>
+                        </span>
+                      </div>
+
+                      <span
+                        title={data.bossName}
+                        className="wf-elastic-strike wf-title-sub min-w-0 truncate"
+                        data-checked={isDone ? 'true' : 'false'}
+                      >
+                        {data.bossName}
+                      </span>
+                    </div>
+
+                    <label
+                      data-no-drag="true"
+                      onMouseDown={(e) => e.preventDefault()}
+                      title={
+                        isDone ? '取消本周已完成标记' : '标记本周执刑官猎杀已完成'
+                      }
+                      className="inline-flex shrink-0 cursor-pointer select-none items-center gap-1 rounded-full py-0.5 transition-colors hover:text-[var(--text-primary)]"
+                    >
+                      <ElasticCheckboxIndicator
+                        checked={isDone}
+                        onChange={handleToggleDone}
+                        ariaLabel={
+                          isDone
+                            ? '取消执刑官猎杀本周已完成标记'
+                            : '标记执刑官猎杀本周已完成'
+                        }
+                      />
+                      <span
+                        className={`wf-meta font-semibold transition-colors ${
+                          isDone
+                            ? 'text-[var(--accent-text)]'
+                            : 'text-[var(--text-secondary)]'
+                        }`}
+                      >
+                        {isDone ? '已完成' : '打卡'}
+                      </span>
+                    </label>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                      <span
+                        className="wf-elastic-strike wf-title-sub"
+                        data-checked={isDone ? 'true' : 'false'}
+                      >
+                        {data.bossName}
+                      </span>
                       <span
                         data-sem-tone={shardTone}
                         data-has-dot="true"
-                        className="wf-badge wf-sem-badge max-w-full gap-1.5"
+                        className="wf-badge wf-sem-badge gap-1.5"
                       >
                         <span
                           aria-hidden="true"
                           className="wf-sem-dot h-1.5 w-1.5 shrink-0 rounded-full"
                         />
-                        <span className="truncate">{data.shardName}</span>
+                        <span>{data.shardName}</span>
                       </span>
                     </div>
 
-                    <span
-                      title={data.bossName}
-                      className="wf-elastic-strike wf-title-sub min-w-0 truncate"
-                      data-checked={isDone ? 'true' : 'false'}
-                    >
-                      {data.bossName}
-                    </span>
-                  </div>
-
-                  <label
-                    data-no-drag="true"
-                    onMouseDown={(e) => e.preventDefault()}
-                    title={
-                      isDone ? '取消本周已完成标记' : '标记本周执刑官猎杀已完成'
-                    }
-                    className="inline-flex shrink-0 cursor-pointer select-none items-center gap-1 rounded-full py-0.5 transition-colors hover:text-[var(--text-primary)]"
-                  >
-                    <ElasticCheckboxIndicator
-                      checked={isDone}
-                      onChange={handleToggleDone}
-                      ariaLabel={
-                        isDone
-                          ? '取消执刑官猎杀本周已完成标记'
-                          : '标记执刑官猎杀本周已完成'
+                    <label
+                      data-no-drag="true"
+                      onMouseDown={(e) => e.preventDefault()}
+                      title={
+                        isDone ? '取消本周已完成标记' : '标记本周执刑官猎杀已完成'
                       }
-                    />
-                    <span
-                      className={`wf-meta font-semibold transition-colors ${
-                        isDone
-                          ? 'text-[var(--accent-text)]'
-                          : 'text-[var(--text-secondary)]'
-                      }`}
+                      className="inline-flex shrink-0 cursor-pointer select-none items-center gap-1.5 rounded-full px-1 py-0.5 transition-colors hover:text-[var(--text-primary)]"
                     >
-                      {isDone ? '已完成' : '打卡'}
-                    </span>
-                  </label>
-                </>
-              ) : (
-                <>
-                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                    <span
-                      className="wf-elastic-strike wf-title-sub"
-                      data-checked={isDone ? 'true' : 'false'}
-                    >
-                      {data.bossName}
-                    </span>
-                    <span
-                      data-sem-tone={shardTone}
-                      data-has-dot="true"
-                      className="wf-badge wf-sem-badge gap-1.5"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="wf-sem-dot h-1.5 w-1.5 shrink-0 rounded-full"
+                      <ElasticCheckboxIndicator
+                        checked={isDone}
+                        onChange={handleToggleDone}
+                        ariaLabel={
+                          isDone
+                            ? '取消执刑官猎杀本周已完成标记'
+                            : '标记执刑官猎杀本周已完成'
+                        }
                       />
-                      <span>{data.shardName}</span>
-                    </span>
-                  </div>
-
-                  <label
-                    data-no-drag="true"
-                    onMouseDown={(e) => e.preventDefault()}
-                    title={
-                      isDone ? '取消本周已完成标记' : '标记本周执刑官猎杀已完成'
-                    }
-                    className="inline-flex shrink-0 cursor-pointer select-none items-center gap-1.5 rounded-full px-1 py-0.5 transition-colors hover:text-[var(--text-primary)]"
-                  >
-                    <ElasticCheckboxIndicator
-                      checked={isDone}
-                      onChange={handleToggleDone}
-                      ariaLabel={
-                        isDone
-                          ? '取消执刑官猎杀本周已完成标记'
-                          : '标记执刑官猎杀本周已完成'
-                      }
-                    />
-                    <span
-                      className={`wf-meta font-semibold transition-colors ${
-                        isDone
-                          ? 'text-[var(--accent-text)]'
-                          : 'text-[var(--text-secondary)]'
-                      }`}
-                    >
-                      {isNarrowWidth
-                        ? isDone
-                          ? '已完成'
-                          : '打卡'
-                        : isDone
-                          ? '本周已完成'
-                          : '标记完成'}
-                    </span>
-                  </label>
-                </>
-              )}
-            </div>
-
-            {/* 3 阶段任务列表（移除无上限 flex-1 / justify-between，按硬上限柔和均衡） */}
-            <div
-              style={{
-                gap: `${balance.gapPx}px`,
-                paddingBlock: `${basePanelPadY + panelPadYExtra}px`,
-              }}
-              className={`flex flex-col rounded-[var(--radius-panel)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] transition-opacity duration-200 ${
-                isNarrowWidth ? 'px-2' : 'px-2.5'
-              } ${isDone ? 'opacity-65' : 'opacity-100'}`}
-            >
-              {data.missions.length === 0 ? (
-                <div className="wf-body flex items-center justify-center py-4 text-[var(--text-secondary)]">
-                  暂无阶段任务信息
-                </div>
-              ) : (
-                data.missions.map((mission) => (
-                  <div
-                    key={mission.order}
-                    style={
-                      balance.isBalanced
-                        ? {
-                            paddingBlock: `${baseItemPadY + balance.itemPadYDeltaPx}px`,
-                          }
-                        : undefined
-                    }
-                    className={`flex items-center justify-between gap-2 rounded-[var(--radius-item)] border border-[var(--border-hairline)] bg-[var(--bg-item)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--bg-panel-hover)] ${
-                      isNarrowWidth
-                        ? 'max-h-[70px] px-2.5 py-1.5'
-                        : 'max-h-[74px] px-3 py-2'
-                    }`}
-                  >
-                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
                       <span
-                        className={`wf-micro inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
-                          mission.isShowdown
-                            ? 'bg-[var(--highlight-soft)] text-[var(--highlight-text)]'
-                            : 'bg-[var(--bg-panel)] text-[var(--text-secondary)]'
+                        className={`wf-meta font-semibold transition-colors ${
+                          isDone
+                            ? 'text-[var(--accent-text)]'
+                            : 'text-[var(--text-secondary)]'
                         }`}
                       >
-                        {mission.order}
+                        {isNarrowWidth
+                          ? isDone
+                            ? '已完成'
+                            : '打卡'
+                          : isDone
+                            ? '本周已完成'
+                            : '标记完成'}
                       </span>
+                    </label>
+                  </>
+                )}
+              </div>
 
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span
-                            className="wf-elastic-strike wf-title-item"
-                            data-checked={isDone ? 'true' : 'false'}
-                          >
-                            {mission.missionType}
-                          </span>
-                          {mission.isShowdown && (
-                            <span className="wf-chip wf-chip-highlight min-h-[20px] px-1.5 py-0 text-[11px]">
-                              最终刺杀
+              {/* 3 阶段任务列表 */}
+              <div
+                style={{ gap: `${balance.gapPx}px` }}
+                className={`flex flex-col transition-opacity duration-200 ${
+                  isDone ? 'opacity-65' : 'opacity-100'
+                }`}
+              >
+                {data.missions.length === 0 ? (
+                  <div className="wf-body flex items-center justify-center py-4 text-[var(--text-secondary)]">
+                    暂无阶段任务信息
+                  </div>
+                ) : (
+                  data.missions.map((mission) => (
+                    <div
+                      key={mission.order}
+                      style={
+                        balance.isBalanced
+                          ? {
+                              paddingBlock: `${baseItemPadY + balance.itemPadYDeltaPx}px`,
+                            }
+                          : undefined
+                      }
+                      className={`flex items-center justify-between gap-2 rounded-[var(--radius-item)] border border-[var(--border-hairline)] bg-[var(--bg-item)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--bg-panel-hover)] ${
+                        isNarrowWidth
+                          ? 'max-h-[70px] px-2.5 py-1.5'
+                          : 'max-h-[74px] px-3 py-2'
+                      }`}
+                    >
+                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                        <span
+                          className={`wf-micro inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                            mission.isShowdown
+                              ? 'bg-[var(--highlight-soft)] text-[var(--highlight-text)]'
+                              : 'bg-[var(--bg-panel)] text-[var(--text-secondary)]'
+                          }`}
+                        >
+                          {mission.order}
+                        </span>
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              className="wf-elastic-strike wf-title-item"
+                              data-checked={isDone ? 'true' : 'false'}
+                            >
+                              {mission.missionType}
                             </span>
-                          )}
-                        </div>
+                            {mission.isShowdown && (
+                              <span className="wf-chip wf-chip-highlight min-h-[20px] px-1.5 py-0 text-[11px]">
+                                最终刺杀
+                              </span>
+                            )}
+                          </div>
 
-                        <p className="wf-body mt-0.5 flex items-center gap-1 truncate text-[var(--text-secondary)]">
-                          <PlanetIcon name={mission.planet} />
-                          <span className="truncate">
-                            {mission.planet} · {mission.node}
-                          </span>
-                        </p>
+                          <p className="wf-body mt-0.5 flex items-center gap-1 truncate text-[var(--text-secondary)]">
+                            <PlanetIcon name={mission.planet} />
+                            <span className="truncate">
+                              {mission.planet} · {mission.node}
+                            </span>
+                          </p>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))
-              )}
+                  ))
+                )}
+              </div>
             </div>
 
             {/* 下周预告（与本周 Boss 栏位完全同款样式：源力石在上、Boss 名在下，右侧垂直居中展示「下周」） */}

@@ -2295,7 +2295,57 @@ export function migrateLayoutsV34ToV35(
 }
 
 /**
- * 执行 v12..v34 → v35 全量链式布局迁移（严禁跳级，确保任意历史版本存档无损升级）
+ * v35 -> v36 无损增量迁移（实时信息首行改为 世界状态(6)+虚空裂缝(3)+仲裁(3)，底行警报补全为 6）：
+ * - 始终放宽 fissures.minW 至 3，支持 1/4 宽与 1/2 宽自由伸缩；
+ * - 仅当用户实时信息页仍处于 v35 默认排布（openWorlds 6 + fissures 6 首行、arbitration 3 + alerts 3 底行）时，
+ *   无损将 fissures 缩至 3、arbitration 移至首行右侧 (x=9, w=3)、alerts 扩至半宽 (x=0, w=6)；
+ * - 若用户已深度自定义实时信息页排布，则 100% 保留其自定义坐标。
+ */
+export function migrateLayoutsV35ToV36(
+  rawLayouts: unknown,
+): AllBreakpointLayouts {
+  const layouts = sanitizeAllLayouts(rawLayouts)
+
+  ;(['lg', 'md'] as const).forEach((bp) => {
+    const bpMap = { ...layouts[bp] }
+    const ow = bpMap.openWorlds
+    const fis = bpMap.fissures
+    const arbi = bpMap.arbitration
+    const alerts = bpMap.alerts
+
+    const isDefaultTopRow =
+      ow.x === 0 && ow.y === 0 && ow.w === 6 && fis.x === 6 && fis.y === 0 && fis.w === 6
+    const isDefaultBottomArbiAlerts =
+      arbi.x === 0 && arbi.w === 3 && alerts.x === 3 && alerts.w === 3 && alerts.y === arbi.y
+
+    if (isDefaultTopRow && isDefaultBottomArbiAlerts) {
+      bpMap.fissures = {
+        ...fis,
+        x: 6,
+        y: 0,
+        w: 3,
+      }
+      bpMap.arbitration = {
+        ...arbi,
+        x: 9,
+        y: 0,
+        w: 3,
+        h: fis.h,
+      }
+      bpMap.alerts = {
+        ...alerts,
+        x: 0,
+        w: 6,
+      }
+      layouts[bp] = resolvePerPageAntiOverlapOrder(bpMap, [], GRID_MAX_Y)
+    }
+  })
+
+  return layouts
+}
+
+/**
+ * 执行 v12..v35 → v36 全量链式布局迁移（严禁跳级，确保任意历史版本存档无损升级）
  */
 export function migrateLayoutsChainToLatest(
   rawLayouts: unknown,
@@ -2342,6 +2392,9 @@ export function migrateLayoutsChainToLatest(
     }
     if (sourceVersion <= 34) {
       current = migrateLayoutsV34ToV35(current, rawLayouts)
+    }
+    if (sourceVersion <= 35) {
+      current = migrateLayoutsV35ToV36(current)
     }
   }
   return current as AllBreakpointLayouts

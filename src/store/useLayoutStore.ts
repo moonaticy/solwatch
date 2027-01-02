@@ -31,6 +31,7 @@ import {
   migrateLayoutsV32ToV33,
   migrateLayoutsV33ToV34,
   migrateLayoutsV34ToV35,
+  migrateLayoutsV35ToV36,
   scaleLegacy6ColTo12Col,
 } from './layoutMigrations'
 
@@ -52,6 +53,7 @@ export {
   migrateLayoutsV32ToV33,
   migrateLayoutsV33ToV34,
   migrateLayoutsV34ToV35,
+  migrateLayoutsV35ToV36,
 }
 import type {
   BaseSyndicateTag,
@@ -600,8 +602,12 @@ function sanitizeScenePresets(
                       rec.layouts,
                     )
                   : sourceVersion < 35
-                    ? migrateLayoutsV34ToV35(rec.layouts, rec.layouts)
-                    : sanitizeAllLayouts(rec.layouts)
+                    ? migrateLayoutsV35ToV36(
+                        migrateLayoutsV34ToV35(rec.layouts, rec.layouts),
+                      )
+                    : sourceVersion < 36
+                      ? migrateLayoutsV35ToV36(rec.layouts)
+                      : sanitizeAllLayouts(rec.layouts)
 
     result.push({
       id: rawId,
