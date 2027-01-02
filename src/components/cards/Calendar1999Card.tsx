@@ -1,7 +1,8 @@
 /**
  * 1999 日历主卡（长期信息行 5，w = 12 通栏）
- * - 顶栏：当前季节徽标 + 下周季节轻预告 + 任务完成进度 + 本季倒计时 + 「区域赏金 ↗」跨页跳转 + 「在此显示 1999 赏金」开关；
- * - 主体：4 列响应式 Bento 网格统一呈现 生日 / 任务（跨季自动重置打卡）/ 奖励（二选一）/ 覆写（三选一）；
+ * - 顶栏：当前季节徽标 + 下周季节轻预告 + 本季倒计时 + 「区域赏金 ↗」跨页跳转 + 「显示 1999 赏金」开关；
+ * - 主体：4 个独立 L2 竖列整框按时间顺序呈现 生日 / 任务 / 奖励（二选一）/ 覆写（三选一），
+ *   任务徽标与图标采用主交互色（--accent-*），其余徽标与图标统一采用次级色（--highlight-*）；
  * - 下方内嵌区：开启开关时直接复用 EmbeddedHexBountiesPanel 展示霍瓦尼亚 1999 实时赏金（零重复请求），
  *   并接入 syncCalendar1999Height 动态高度同步，确保展开/收起平滑顺推下方氏族每周倡议，绝不裁切重叠。
  */
@@ -14,22 +15,17 @@ import {
   Clock,
   Gift,
   Monitor,
-  RotateCcw,
   Sparkles,
+  Target,
 } from 'lucide-react'
 import type {
   Calendar1999Data,
   Calendar1999DayEntry,
 } from '../../services/parsers/types'
 import { useLayoutStore } from '../../store/useLayoutStore'
-import { useTodoStore } from '../../store/useTodoStore'
 import { formatCountdown, getNextBeijingMonday8amMs } from '../../utils/time'
 import { FlipSwitch } from '../ui/FlipSwitch'
-import {
-  ElasticCheckboxIndicator,
-  HideModuleButton,
-  triggerElasticRowNudge,
-} from './CardEditControls'
+import { HideModuleButton } from './CardEditControls'
 import { useCardLayout } from './CardLayoutContext'
 import { CardShell } from './CardShell'
 import { EmbeddedHexBountiesPanel } from './HexBountiesPanel'
@@ -67,16 +63,6 @@ export function Calendar1999Card({
   const setCardVisible = useLayoutStore((s) => s.setCardVisible)
   const globalEditMode = useLayoutStore((s) => s.isEditMode)
 
-  const storedCycleKey = useTodoStore((s) => s.calendar1999CycleKey)
-  const storedCheckedIds = useTodoStore((s) => s.calendar1999CheckedIds)
-  const toggleCalendar1999Checked = useTodoStore(
-    (s) => s.toggleCalendar1999Checked,
-  )
-  const resetCalendar1999Checks = useTodoStore(
-    (s) => s.resetCalendar1999Checks,
-  )
-
-  const rowRefs = useRef<Map<string, HTMLElement>>(new Map())
   const showEmbeddedBounties = calendarConfig.showEmbeddedBounties
   const effectiveEditMode = isEditMode || globalEditMode
 
@@ -107,37 +93,10 @@ export function Calendar1999Card({
     }
   }, [showEmbeddedBounties, effectiveEditMode, syncCalendar1999Height])
 
-  const checkedSet = useMemo(() => {
-    if (!data.cycleKey || storedCycleKey !== data.cycleKey) {
-      return new Set<string>()
-    }
-    return new Set(storedCheckedIds)
-  }, [data.cycleKey, storedCycleKey, storedCheckedIds])
-
-  const challengeDays = useMemo(
-    () => data.days.filter((d) => d.kind === 'challenge' && d.challenge),
-    [data.days],
-  )
-  const completedChallengeCount = useMemo(
-    () =>
-      challengeDays.reduce(
-        (acc, d) =>
-          d.challenge && checkedSet.has(d.challenge.id) ? acc + 1 : acc,
-        0,
-      ),
-    [challengeDays, checkedSet],
-  )
-
   const resetTargetMs = data.expiryMs ?? getNextBeijingMonday8amMs(nowMs)
   const countdownText = formatCountdown(resetTargetMs, nowMs, {
     padHours: true,
   })
-
-  const handleToggleChallenge = (challengeId: string) => {
-    if (!data.cycleKey) return
-    toggleCalendar1999Checked(challengeId, data.cycleKey)
-    triggerElasticRowNudge(rowRefs.current.get(challengeId) ?? null)
-  }
 
   const colCount = isWide ? 4 : isMedium ? 2 : 1
 
@@ -171,10 +130,7 @@ export function Calendar1999Card({
           className="flex flex-col gap-1.5 rounded-[var(--radius-item)] border border-[var(--border-hairline)] bg-[var(--bg-item)] px-2.5 py-2"
         >
           <div className="flex items-center justify-between gap-2">
-            <span
-              data-sem-tone="amber"
-              className="wf-badge wf-sem-badge inline-flex items-center gap-1"
-            >
+            <span className="wf-badge inline-flex items-center gap-1 bg-[var(--highlight-soft)] text-[var(--highlight-text)]">
               <Cake className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span>生日</span>
             </span>
@@ -207,71 +163,35 @@ export function Calendar1999Card({
 
     if (entry.kind === 'challenge' && entry.challenge) {
       const ch = entry.challenge
-      const isChecked = checkedSet.has(ch.id)
-
       return (
-        <label
+        <div
           key={`day-${entry.day}-${ch.id}`}
-          ref={(el) => {
-            if (el) rowRefs.current.set(ch.id, el)
-            else rowRefs.current.delete(ch.id)
-          }}
-          className={`flex cursor-pointer select-none flex-col gap-1.5 rounded-[var(--radius-item)] border px-2.5 py-2 transition-colors ${
-            isChecked
-              ? 'border-[var(--accent-border)] bg-[color-mix(in_srgb,var(--accent)_6%,var(--bg-item))]'
-              : 'border-[var(--border-hairline)] bg-[var(--bg-item)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-panel-hover)]'
-          }`}
+          className="flex flex-col gap-1.5 rounded-[var(--radius-item)] border border-[var(--border-hairline)] bg-[var(--bg-item)] px-2.5 py-2"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-1.5">
-              <input
-                type="checkbox"
-                checked={isChecked}
-                onChange={() => handleToggleChallenge(ch.id)}
-                className="sr-only"
-              />
-              <ElasticCheckboxIndicator checked={isChecked} />
-              <span
-                className={`wf-badge font-semibold ${
-                  isChecked
-                    ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                    : 'bg-[var(--bg-panel)] text-[var(--text-secondary)]'
-                }`}
-              >
-                任务
-              </span>
-            </div>
+            <span className="wf-badge inline-flex items-center gap-1 bg-[var(--accent-soft)] text-[var(--accent-text)]">
+              <Target className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>任务</span>
+            </span>
             <span className="wf-meta-tag shrink-0 tabular-nums">
               {entry.dateLabel}
             </span>
           </div>
 
           <div className="min-w-0">
-            <div
-              className={`wf-body font-semibold leading-snug ${
-                isChecked
-                  ? 'text-[var(--text-muted)]'
-                  : 'text-[var(--text-primary)]'
-              }`}
-            >
-              <span className="wf-elastic-strike" data-checked={isChecked}>
-                {ch.title}
-              </span>
+            <div className="wf-body font-semibold leading-snug text-[var(--text-primary)]">
+              {ch.title}
             </div>
             {ch.description && ch.description !== ch.title && (
               <p
                 title={ch.description}
-                className={`wf-meta mt-0.5 line-clamp-2 leading-relaxed ${
-                  isChecked
-                    ? 'text-[var(--text-muted)]'
-                    : 'text-[var(--text-secondary)]'
-                }`}
+                className="wf-meta mt-0.5 line-clamp-2 leading-relaxed text-[var(--text-secondary)]"
               >
                 {ch.description}
               </p>
             )}
           </div>
-        </label>
+        </div>
       )
     }
 
@@ -330,7 +250,7 @@ export function Calendar1999Card({
           className="flex flex-col gap-1.5 rounded-[var(--radius-item)] border border-[var(--border-hairline)] bg-[var(--bg-item)] px-2.5 py-2"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="wf-badge inline-flex items-center gap-1 bg-[var(--accent-soft)] text-[var(--accent-text)]">
+            <span className="wf-badge inline-flex items-center gap-1 bg-[var(--highlight-soft)] text-[var(--highlight-text)]">
               <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span>覆写 · 三选一</span>
             </span>
@@ -388,11 +308,6 @@ export function Calendar1999Card({
                 下周：{data.nextSeasonLabel}
               </span>
             )}
-            {challengeDays.length > 0 && !isQuarterWidth && (
-              <span className="wf-badge hidden bg-[var(--bg-panel)] font-normal text-[var(--text-secondary)] tabular-nums md:inline-flex">
-                任务 {completedChallengeCount}/{challengeDays.length}
-              </span>
-            )}
           </div>
         ) : undefined
       }
@@ -404,12 +319,12 @@ export function Calendar1999Card({
               title="在 1999 日历卡片下方内嵌展示霍瓦尼亚 1999 实时赏金"
               className="wf-meta hidden h-7 cursor-pointer select-none items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2.5 font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--bg-panel)] md:inline-flex"
             >
-              <span className="whitespace-nowrap">在此显示 1999 赏金</span>
+              <span className="whitespace-nowrap">显示 1999 赏金</span>
               <FlipSwitch
                 size="sm"
                 checked={showEmbeddedBounties}
                 onChange={setShowEmbeddedBounties}
-                ariaLabel="切换在 1999 日历下方显示 1999 赏金"
+                ariaLabel="切换显示 1999 赏金"
               />
             </label>
           )}
@@ -454,33 +369,15 @@ export function Calendar1999Card({
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-3 rounded-[var(--radius-item)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3 py-2">
               <span className="wf-body font-semibold text-[var(--text-primary)]">
-                在此显示 1999 赏金
+                显示 1999 赏金
               </span>
               <FlipSwitch
                 size="sm"
                 checked={showEmbeddedBounties}
                 onChange={setShowEmbeddedBounties}
-                ariaLabel="切换在 1999 日历下方显示 1999 赏金"
+                ariaLabel="切换显示 1999 赏金"
               />
             </div>
-
-            {challengeDays.length > 0 && (
-              <div className="flex items-center justify-between gap-2">
-                <span className="wf-meta text-[var(--text-secondary)]">
-                  本季任务打卡：{completedChallengeCount}/{challengeDays.length}
-                </span>
-                {completedChallengeCount > 0 && data.cycleKey && (
-                  <button
-                    type="button"
-                    onClick={() => resetCalendar1999Checks(data.cycleKey)}
-                    className="wf-meta inline-flex cursor-pointer items-center gap-1 font-semibold text-[var(--accent-text)] hover:underline"
-                  >
-                    <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                    <span>清空勾选</span>
-                  </button>
-                )}
-              </div>
-            )}
 
             <div className="border-t border-[var(--border-hairline)] pt-2">
               <HideModuleButton
