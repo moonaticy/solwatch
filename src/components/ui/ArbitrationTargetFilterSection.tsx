@@ -378,8 +378,8 @@ export function ArbitrationTargetFilterSection({
           </div>
         </div>
       ) : (
-        <div className="rounded-[var(--radius-item)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-2.5">
-          <div className="grid grid-cols-2 items-center gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1fr)_auto]">
+        <div className="rounded-[var(--radius-item)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-2">
+          <div className="grid grid-cols-2 items-center gap-1.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,0.95fr)_auto]">
             <SearchableSelect
               size="sm"
               value={selectedPlanet}
@@ -404,7 +404,7 @@ export function ArbitrationTargetFilterSection({
               placeholder="节点"
               ariaLabel="选择目标节点"
               disabled={!hasNodeCatalog}
-              popoverClassName="min-w-[240px]"
+              popoverClassName="min-w-[220px]"
             />
             <SearchableSelect
               size="sm"
@@ -424,7 +424,7 @@ export function ArbitrationTargetFilterSection({
                   ? `添加组合目标：${draftPreviewLabel}`
                   : '请先选择至少一项条件'
               }
-              className="wf-meta col-span-2 inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-[var(--radius-item)] bg-[var(--accent-solid)] px-3 font-semibold text-[var(--accent-on-solid)] transition-colors hover:bg-[var(--accent-solid-hover)] disabled:cursor-not-allowed disabled:opacity-45 lg:col-span-1"
+              className="wf-meta col-span-2 inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-[var(--radius-item)] bg-[var(--accent-solid)] px-2.5 font-semibold text-[var(--accent-on-solid)] transition-colors hover:bg-[var(--accent-solid-hover)] disabled:cursor-not-allowed disabled:opacity-45 sm:col-span-1"
             >
               <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>

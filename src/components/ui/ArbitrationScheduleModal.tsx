@@ -183,13 +183,13 @@ export function ArbitrationScheduleModal({
     <ModalShell
       open={open}
       onClose={onClose}
-      title="仲裁排期"
-      titleClassName="truncate text-[19px] font-bold leading-snug tracking-[-0.015em] text-[var(--text-primary)]"
+      title="仲裁日历"
+      titleClassName="truncate text-[18px] font-bold leading-snug tracking-[-0.015em] text-[var(--text-primary)]"
       icon={<GameIcon id="module-arbitration" size={18} />}
-      iconBoxClassName="h-9 w-9"
-      closeLabel="关闭仲裁排期"
-      dialogClassName="!w-[min(1080px,calc(100vw-2rem))] !max-w-[min(1080px,calc(100vw-2rem))] !max-h-[min(88vh,840px)]"
-      panelClassName="max-h-[min(88vh,840px)]"
+      iconBoxClassName="h-8 w-8"
+      closeLabel="关闭仲裁日历"
+      dialogClassName="!w-[min(760px,calc(100vw-2rem))] !max-w-[min(760px,calc(100vw-2rem))] !max-h-[min(86vh,760px)]"
+      panelClassName="max-h-[min(86vh,760px)]"
       headerBadge={
         hasActiveTargets ? (
           <button
@@ -235,7 +235,7 @@ export function ArbitrationScheduleModal({
       }
     >
       {/* 顶部控制带：7/15/30 天范围切换 + 四维组合目标筛选 */}
-      <div className="shrink-0 space-y-3 border-b border-[var(--border-hairline)] px-5 py-3">
+      <div className="shrink-0 space-y-2.5 border-b border-[var(--border-hairline)] px-4 py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <RubberSegment
             items={rangeSegmentItems}
@@ -268,7 +268,7 @@ export function ArbitrationScheduleModal({
       {/* 按北京时间自然日分组的长细小模块列表 */}
       <div
         ref={scrollFadeRef}
-        className="wf-scroll-area wf-scroll-fade min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-5 py-4"
+        className="wf-scroll-area wf-scroll-fade min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 py-3"
       >
         {windowEntries.length === 0 ? (
           <div className="wf-body flex flex-col items-center justify-center gap-2 rounded-[var(--radius-panel)] border border-dashed border-[var(--border-strong)] bg-[var(--bg-panel)]/60 py-12 text-center text-[var(--text-secondary)]">

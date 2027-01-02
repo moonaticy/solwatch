@@ -220,10 +220,10 @@ export function ArbitrationCard({
                 onClick={() => setScheduleModalOpen(true)}
                 title={
                   hasActiveTargets
-                    ? `查看未来排期（已启用 ${activeTargets.length} 项目标高亮）`
-                    : '查看未来 7 天仲裁排期'
+                    ? `打开仲裁日历（已启用 ${activeTargets.length} 项目标高亮）`
+                    : '打开未来 7 天仲裁日历'
                 }
-                aria-label="查看未来仲裁排期"
+                aria-label="打开仲裁日历"
                 className={`wf-meta inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full border font-semibold transition-colors ${
                   isQuarterWidth ? 'px-2' : 'px-2.5'
                 } ${
@@ -233,7 +233,7 @@ export function ArbitrationCard({
                 }`}
               >
                 <CalendarDays className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>排期</span>
+                <span>日历</span>
               </button>
 
               <span
@@ -355,7 +355,7 @@ export function ArbitrationCard({
                   className="wf-body flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-[var(--radius-item)] border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3 py-2 font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-border)] hover:text-[var(--accent-text)]"
                 >
                   <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>查看未来排期</span>
+                  <span>打开仲裁日历</span>
                 </button>
               )}
 
