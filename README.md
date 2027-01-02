@@ -3,8 +3,6 @@
 轻量、免安装、支持原地热更新的 **Warframe（星际战甲）** Windows 桌面实时状态看板。
 
 
-![Uploading c3d03a42140343429dbbc37c10920985.png…]()
-
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square)](#快速开始玩家版)
 [![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
 
