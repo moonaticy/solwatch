@@ -22,13 +22,21 @@ import type {
   Calendar1999Data,
   Calendar1999DayEntry,
 } from '../../services/parsers/types'
+import type { Calendar1999LayoutDirection } from '../../store/defaultLayouts'
 import { useLayoutStore } from '../../store/useLayoutStore'
 import { formatCountdown, getNextBeijingMonday8amMs } from '../../utils/time'
 import { FlipSwitch } from '../ui/FlipSwitch'
+import { RubberSegment, type RubberSegmentItem } from '../ui/RubberSegment'
 import { HideModuleButton } from './CardEditControls'
 import { useCardLayout } from './CardLayoutContext'
 import { CardShell } from './CardShell'
 import { EmbeddedHexBountiesPanel } from './HexBountiesPanel'
+
+const CALENDAR_LAYOUT_DIRECTION_ITEMS: readonly RubberSegmentItem<Calendar1999LayoutDirection>[] =
+  [
+    { value: 'vertical', label: '竖排' },
+    { value: 'horizontal', label: '横排' },
+  ]
 
 export interface Calendar1999CardProps {
   data: Calendar1999Data
@@ -58,12 +66,16 @@ export function Calendar1999Card({
   const setShowEmbeddedBounties = useLayoutStore(
     (s) => s.setCalendar1999ShowEmbeddedBounties,
   )
+  const setLayoutDirection = useLayoutStore(
+    (s) => s.setCalendar1999LayoutDirection,
+  )
   const syncCalendar1999Height = useLayoutStore((s) => s.syncCalendar1999Height)
   const focusCard = useLayoutStore((s) => s.focusCard)
   const setCardVisible = useLayoutStore((s) => s.setCardVisible)
   const globalEditMode = useLayoutStore((s) => s.isEditMode)
 
   const showEmbeddedBounties = calendarConfig.showEmbeddedBounties
+  const layoutDirection = calendarConfig.layoutDirection
   const effectiveEditMode = isEditMode || globalEditMode
 
   // 接入与 voidTrader / circuit / archimedea 相同的动态高度同步机制（仅在非编辑态开关变更时同步）
@@ -113,6 +125,15 @@ export function Calendar1999Card({
       cursor += size
     }
     return cols
+  }, [data.days, colCount])
+
+  const dayRows = useMemo(() => {
+    if (colCount <= 1 || data.days.length === 0) return [data.days]
+    const rows: Calendar1999DayEntry[][] = []
+    for (let i = 0; i < data.days.length; i += colCount) {
+      rows.push(data.days.slice(i, i + colCount))
+    }
+    return rows
   }, [data.days, colCount])
 
   const gridColsClass = isWide
@@ -295,7 +316,7 @@ export function Calendar1999Card({
 
   return (
     <CardShell
-      title="1999 日历"
+      title="1999 月历"
       iconId="module-calendar-1999"
       titleExtra={
         !data.isUnsupportedSource && data.seasonCode ? (
@@ -363,10 +384,30 @@ export function Calendar1999Card({
       isEditMode={isEditMode}
       isGridMode={isGridMode}
       editConfig={{
-        label: '1999 日历卡片设置',
-        popoverTitle: '1999 日历设置',
+        label: '1999 月历卡片设置',
+        popoverTitle: '1999 月历设置',
         renderPopover: ({ close }) => (
           <div className="space-y-3">
+            <div className="space-y-2 rounded-[var(--radius-item)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-2.5 py-2">
+              <span className="wf-body block font-semibold text-[var(--text-primary)]">
+                日程排版
+              </span>
+              <RubberSegment<Calendar1999LayoutDirection>
+                items={CALENDAR_LAYOUT_DIRECTION_ITEMS}
+                value={layoutDirection}
+                onChange={setLayoutDirection}
+                size="sm"
+                radius={999}
+                inset={2}
+                stretch={70}
+                squash={2}
+                fullWidth
+                equalSlots
+                aria-label="选择 1999 月历横排或竖排"
+                className="[--rs-h:32px] [--rs-font:13px] [--rs-pad:8px]"
+              />
+            </div>
+
             <div className="flex items-center justify-between gap-3 rounded-[var(--radius-item)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3 py-2">
               <span className="wf-body font-semibold text-[var(--text-primary)]">
                 显示 1999 赏金
@@ -410,6 +451,17 @@ export function Calendar1999Card({
           <p className="wf-body text-[var(--text-secondary)]">
             当前暂无 1999 日历日程数据
           </p>
+        </div>
+      ) : layoutDirection === 'horizontal' ? (
+        <div className="flex flex-col gap-3">
+          {dayRows.map((rowEntries, rowIdx) => (
+            <div
+              key={`row-${rowIdx}`}
+              className={`grid items-stretch gap-2 rounded-[var(--radius-panel)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-2.5 ${gridColsClass}`}
+            >
+              {rowEntries.map(renderDayCard)}
+            </div>
+          ))}
         </div>
       ) : (
         <div className={`grid items-stretch gap-3 ${gridColsClass}`}>

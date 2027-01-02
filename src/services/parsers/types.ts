@@ -472,6 +472,14 @@ export interface NightwaveChallengeItem {
   isDaily: boolean
 }
 
+export interface NightwaveRewardTierItem {
+  rank: number
+  uniqueName: string
+  name: string
+  description: string
+  count: number
+}
+
 export interface NightwaveData {
   season: number | null
   phase: number | null
@@ -479,6 +487,11 @@ export interface NightwaveData {
   expiryMs: number | null
   weeklyResetMs: number | null
   challenges: NightwaveChallengeItem[]
+  /** 本期午夜电波 1–30 级奖励列表（来自 ExportNightwave.json） */
+  rewards: NightwaveRewardTierItem[]
+  /** 31+ 级声望奖励名称与数量（如有） */
+  prestigeRewardName: string | null
+  prestigeRewardCount: number | null
   /** 当前数据源是否缺失 SeasonInfo（纯静态 Web 降级态） */
   isUnsupportedSource: boolean
 }

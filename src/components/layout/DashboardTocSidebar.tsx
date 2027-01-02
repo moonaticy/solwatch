@@ -59,7 +59,7 @@ const TOC_CARD_LABELS: Record<CardId, string> = {
   syndicates: '集团任务',
   nightwave: '午夜电波',
   steelPath: '钢铁精华兑换（Teshin）',
-  calendar1999: '1999 日历',
+  calendar1999: '1999 月历',
   clanInitiative: '氏族每周倡议',
 }
 
@@ -83,7 +83,7 @@ const TOC_CARD_SHORT_LABELS: Record<CardId, string> = {
   syndicates: '集团',
   nightwave: '电波',
   steelPath: '精华兑换',
-  calendar1999: '日历',
+  calendar1999: '月历',
   clanInitiative: '倡议',
 }
 

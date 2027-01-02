@@ -167,12 +167,16 @@ export interface ArchimedeaConfig {
   showModifierSummary: boolean
 }
 
+export type Calendar1999LayoutDirection = 'vertical' | 'horizontal'
+
 export interface Calendar1999Config {
-  /** 是否在 1999 日历卡片正下方内嵌显示 1999 实时赏金 */
+  /** 是否在 1999 月历卡片正下方内嵌显示 1999 实时赏金 */
   showEmbeddedBounties: boolean
-  /** 收起态（仅日历）默认高度（4px 网格单位） */
+  /** 1999 月历日程排版方向：vertical（4 竖列整框）| horizontal（4 列横排整框） */
+  layoutDirection: Calendar1999LayoutDirection
+  /** 收起态（仅月历）默认高度（4px 网格单位） */
   compactH: number
-  /** 展开态（日历 + 内嵌 1999 赏金）默认高度（4px 网格单位） */
+  /** 展开态（月历 + 内嵌 1999 赏金）默认高度（4px 网格单位） */
   expandedH: number
 }
 
@@ -541,8 +545,8 @@ export const CARD_META_LIST: readonly CardMeta[] = [
   {
     id: 'calendar1999',
     group: 'longterm',
-    title: '1999 日历',
-    description: '1999 季节任务打卡、二选一奖励与三选一覆写，支持内嵌 1999 赏金与跨页联动',
+    title: '1999 月历',
+    description: '1999 季节日程、生日、二选一奖励与三选一覆写，支持横/竖排切换、内嵌 1999 赏金与跨页联动',
   },
   {
     id: 'clanInitiative',
@@ -696,6 +700,7 @@ export const DEFAULT_ARCHIMEDEA_CONFIG: ArchimedeaConfig = {
 
 export const DEFAULT_CALENDAR_1999_CONFIG: Calendar1999Config = {
   showEmbeddedBounties: false,
+  layoutDirection: 'vertical',
   compactH: 136,
   expandedH: 248,
 }

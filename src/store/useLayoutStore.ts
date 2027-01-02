@@ -159,6 +159,7 @@ import {
   type BountyRewardDisplayMode,
   type BuiltInScenePresetId,
   type Calendar1999Config,
+  type Calendar1999LayoutDirection,
   type CardId,
   type CircuitConfig,
   type CircuitTrackMode,
@@ -366,6 +367,7 @@ export interface LayoutStoreState extends PersistedLayoutSlice {
   syncArchimedeaHeight: (allDone: boolean) => void
 
   setCalendar1999ShowEmbeddedBounties: (show: boolean) => void
+  setCalendar1999LayoutDirection: (dir: Calendar1999LayoutDirection) => void
   updateCalendar1999Config: (patch: Partial<Calendar1999Config>) => void
   syncCalendar1999Height: (showEmbeddedBounties: boolean) => void
 
@@ -1704,6 +1706,10 @@ function sanitizeCalendar1999Config(raw: unknown): Calendar1999Config {
       typeof rec.showEmbeddedBounties === 'boolean'
         ? rec.showEmbeddedBounties
         : base.showEmbeddedBounties,
+    layoutDirection:
+      rec.layoutDirection === 'horizontal' || rec.layoutDirection === 'vertical'
+        ? rec.layoutDirection
+        : base.layoutDirection,
     compactH: sanitizeVoidTraderHeight(
       rec.compactH,
       base.compactH,
@@ -2652,6 +2658,14 @@ export const useLayoutStore = create<LayoutStoreState>()(
           calendar1999Config: {
             ...state.calendar1999Config,
             showEmbeddedBounties: show,
+          },
+        })),
+
+      setCalendar1999LayoutDirection: (dir) =>
+        set((state) => ({
+          calendar1999Config: {
+            ...state.calendar1999Config,
+            layoutDirection: dir === 'horizontal' ? 'horizontal' : 'vertical',
           },
         })),
 

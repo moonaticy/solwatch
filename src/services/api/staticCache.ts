@@ -39,7 +39,9 @@ const LEGACY_EXPORT_CHALLENGES_CACHE_STORAGE_KEY_V2 =
   'wf-status-hub-export-challenges-v2'
 const EXPORT_CHALLENGES_CACHE_STORAGE_KEY = 'wf-status-hub-export-challenges-v3'
 const EXPORT_REWARDS_CACHE_STORAGE_KEY = 'wf-status-hub-export-rewards-v1'
-const EXPORT_NIGHTWAVE_CACHE_STORAGE_KEY = 'wf-status-hub-export-nightwave-v1'
+const LEGACY_EXPORT_NIGHTWAVE_CACHE_STORAGE_KEY_V1 =
+  'wf-status-hub-export-nightwave-v1'
+const EXPORT_NIGHTWAVE_CACHE_STORAGE_KEY = 'wf-status-hub-export-nightwave-v2'
 const EXPORT_CALENDAR_UPGRADES_CACHE_STORAGE_KEY =
   'wf-status-hub-export-calendar-upgrades-v1'
 const REWARD_ITEM_NAMES_CACHE_STORAGE_KEY = 'wf-status-hub-reward-item-names-v1'
@@ -112,6 +114,13 @@ export interface ExportNightwaveChallengeMeta {
 }
 
 export type ExportNightwaveMap = Record<string, ExportNightwaveChallengeMeta>
+
+export interface ExportNightwaveRewardMeta {
+  uniqueName: string
+  name?: string
+  description?: string
+  itemCount?: number
+}
 
 export interface ExportCalendarUpgradeMeta {
   name?: string
@@ -247,8 +256,12 @@ const exportRewardsListeners = new Set<(rewards: ExportRewardsMap) => void>()
 
 let exportNightwavePromise: Promise<ExportNightwaveMap> | null = null
 let cachedExportNightwaveValue: ExportNightwaveMap | null = null
+let cachedExportNightwaveRewards: ExportNightwaveRewardMeta[] | null = null
 let exportNightwaveSavedAtMs: number | null = null
 const exportNightwaveListeners = new Set<(nw: ExportNightwaveMap) => void>()
+const exportNightwaveRewardsListeners = new Set<
+  (rewards: ExportNightwaveRewardMeta[]) => void
+>()
 
 let exportCalendarUpgradesPromise: Promise<ExportCalendarUpgradesMap> | null =
   null
@@ -339,6 +352,18 @@ export function subscribeExportNightwaveLoaded(
   exportNightwaveListeners.add(listener)
   return () => {
     exportNightwaveListeners.delete(listener)
+  }
+}
+
+export function subscribeExportNightwaveRewardsLoaded(
+  listener: (rewards: ExportNightwaveRewardMeta[]) => void,
+): () => void {
+  if (cachedExportNightwaveRewards) {
+    listener(cachedExportNightwaveRewards)
+  }
+  exportNightwaveRewardsListeners.add(listener)
+  return () => {
+    exportNightwaveRewardsListeners.delete(listener)
   }
 }
 
@@ -1043,15 +1068,67 @@ function compactExportNightwave(raw: unknown): ExportNightwaveMap {
   return compacted
 }
 
+/** 仅保留前 30 级专属奖励 + 第 31 级声望币样本（避免将 150 条重复声望币全量写入 localStorage） */
+function compactExportNightwaveRewards(
+  raw: unknown,
+): ExportNightwaveRewardMeta[] {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return []
+  const rawRewards = (raw as Record<string, unknown>).rewards
+  if (!Array.isArray(rawRewards)) return []
+
+  const result: ExportNightwaveRewardMeta[] = []
+  const limit = Math.min(rawRewards.length, 31)
+  for (let i = 0; i < limit; i += 1) {
+    const entry = rawRewards[i]
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue
+    const rec = entry as Record<string, unknown>
+    const uniqueName =
+      typeof rec.uniqueName === 'string' ? rec.uniqueName.trim() : ''
+    if (!uniqueName) continue
+    const item: ExportNightwaveRewardMeta = { uniqueName }
+    if (typeof rec.name === 'string' && rec.name) item.name = rec.name
+    if (typeof rec.description === 'string' && rec.description) {
+      item.description = rec.description
+    }
+    if (
+      typeof rec.itemCount === 'number' &&
+      Number.isFinite(rec.itemCount) &&
+      rec.itemCount > 0
+    ) {
+      item.itemCount = Math.trunc(rec.itemCount)
+    }
+    result.push(item)
+  }
+  return result
+}
+
+export function getStoredExportNightwaveRewards():
+  | ExportNightwaveRewardMeta[]
+  | null {
+  if (cachedExportNightwaveRewards) return cachedExportNightwaveRewards
+  getStoredExportNightwave()
+  return cachedExportNightwaveRewards
+}
+
 export function getStoredExportNightwave(): ExportNightwaveMap | null {
   if (cachedExportNightwaveValue) return cachedExportNightwaveValue
   try {
+    window.localStorage.removeItem(LEGACY_EXPORT_NIGHTWAVE_CACHE_STORAGE_KEY_V1)
     const raw = window.localStorage.getItem(EXPORT_NIGHTWAVE_CACHE_STORAGE_KEY)
     if (!raw) return null
-    const parsed = JSON.parse(raw) as { data?: unknown; savedAt?: unknown } | null
+    const parsed = JSON.parse(raw) as {
+      data?: unknown
+      rewards?: unknown
+      savedAt?: unknown
+    } | null
     if (!parsed || typeof parsed !== 'object') return null
     const compacted = compactExportNightwave(parsed.data)
     cachedExportNightwaveValue = compacted
+    if (Array.isArray(parsed.rewards)) {
+      cachedExportNightwaveRewards = compactExportNightwaveRewards({
+        rewards: parsed.rewards,
+      })
+    }
     exportNightwaveSavedAtMs = parseSavedAtMs(parsed.savedAt)
     return compacted
   } catch {
@@ -1079,18 +1156,24 @@ export function getExportNightwaveCached(
     )
       .then((raw) => {
         const compacted = compactExportNightwave(raw)
+        const rewards = compactExportNightwaveRewards(raw)
         cachedExportNightwaveValue = compacted
+        cachedExportNightwaveRewards = rewards
         const now = Date.now()
         exportNightwaveSavedAtMs = now
         try {
+          window.localStorage.removeItem(
+            LEGACY_EXPORT_NIGHTWAVE_CACHE_STORAGE_KEY_V1,
+          )
           window.localStorage.setItem(
             EXPORT_NIGHTWAVE_CACHE_STORAGE_KEY,
-            JSON.stringify({ data: compacted, savedAt: now }),
+            JSON.stringify({ data: compacted, rewards, savedAt: now }),
           )
         } catch {
           // 忽略隐私模式或配额超限
         }
         exportNightwaveListeners.forEach((listener) => listener(compacted))
+        exportNightwaveRewardsListeners.forEach((listener) => listener(rewards))
         return compacted
       })
       .catch((err) => {

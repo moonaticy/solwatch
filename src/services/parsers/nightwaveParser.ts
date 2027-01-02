@@ -4,17 +4,23 @@
  * 按精英每周（7000）/ 每周（4500）/ 每日（1000）分组排序。
  */
 
-import { sanitizeGameMarkup, stripLotusPath } from '../../i18n/zh-CN'
+import {
+  humanizeItemTypeFallback,
+  sanitizeGameMarkup,
+  stripLotusPath,
+} from '../../i18n/zh-CN'
 import { getNextBeijingMonday8amMs, parseMongoDateMs } from '../../utils/time'
 import type {
   ExportNightwaveChallengeMeta,
   ExportNightwaveMap,
+  ExportNightwaveRewardMeta,
   ZhDictMap,
 } from '../api/staticCache'
 import type {
   NightwaveChallengeItem,
   NightwaveChallengeTier,
   NightwaveData,
+  NightwaveRewardTierItem,
   RawWorldState,
 } from './types'
 
@@ -85,6 +91,7 @@ export function parseNightwave(
   exportNightwave: ExportNightwaveMap | null,
   zhDict: ZhDictMap | null,
   nowMs: number,
+  exportNightwaveRewards?: readonly ExportNightwaveRewardMeta[] | null,
 ): NightwaveData {
   if (!worldState) {
     return {
@@ -94,6 +101,9 @@ export function parseNightwave(
       expiryMs: null,
       weeklyResetMs: getNextBeijingMonday8amMs(nowMs),
       challenges: [],
+      rewards: [],
+      prestigeRewardName: null,
+      prestigeRewardCount: null,
       isUnsupportedSource: false,
     }
   }
@@ -107,6 +117,9 @@ export function parseNightwave(
       expiryMs: null,
       weeklyResetMs: getNextBeijingMonday8amMs(nowMs),
       challenges: [],
+      rewards: [],
+      prestigeRewardName: null,
+      prestigeRewardCount: null,
       isUnsupportedSource: true,
     }
   }
@@ -214,6 +227,56 @@ export function parseNightwave(
     return a.title.localeCompare(b.title, 'zh-CN')
   })
 
+  const rewards: NightwaveRewardTierItem[] = []
+  let prestigeRewardName: string | null = null
+  let prestigeRewardCount: number | null = null
+
+  if (Array.isArray(exportNightwaveRewards) && exportNightwaveRewards.length > 0) {
+    const resolveRewardEntry = (meta: ExportNightwaveRewardMeta) => {
+      const rawName = meta.name
+        ? (lookupDictText(zhDict, meta.name) ?? meta.name)
+        : null
+      const name =
+        rawName && !rawName.includes('/Lotus/')
+          ? sanitizeGameMarkup(rawName)
+          : humanizeItemTypeFallback(meta.uniqueName)
+
+      const rawDesc = meta.description
+        ? (lookupDictText(zhDict, meta.description) ?? meta.description)
+        : null
+      const description =
+        rawDesc && !rawDesc.includes('/Lotus/')
+          ? sanitizeGameMarkup(rawDesc)
+          : ''
+
+      return {
+        name,
+        description,
+        count: meta.itemCount && meta.itemCount > 0 ? meta.itemCount : 1,
+      }
+    }
+
+    const coreCount = Math.min(exportNightwaveRewards.length, 30)
+    for (let i = 0; i < coreCount; i += 1) {
+      const meta = exportNightwaveRewards[i]
+      const resolved = resolveRewardEntry(meta)
+      rewards.push({
+        rank: i + 1,
+        uniqueName: meta.uniqueName,
+        name: resolved.name,
+        description: resolved.description,
+        count: resolved.count,
+      })
+    }
+
+    if (exportNightwaveRewards.length > 30) {
+      const prestigeMeta = exportNightwaveRewards[30]
+      const resolved = resolveRewardEntry(prestigeMeta)
+      prestigeRewardName = resolved.name
+      prestigeRewardCount = resolved.count
+    }
+  }
+
   return {
     season,
     phase,
@@ -221,6 +284,9 @@ export function parseNightwave(
     expiryMs: seasonExpiryMs,
     weeklyResetMs: earliestWeeklyExpiryMs ?? getNextBeijingMonday8amMs(nowMs),
     challenges,
+    rewards,
+    prestigeRewardName,
+    prestigeRewardCount,
     isUnsupportedSource: false,
   }
 }

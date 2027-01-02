@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react'
-import { Calculator, Clock, Monitor, Radio, RotateCcw } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Calculator, Clock, Gift, Monitor, Radio, RotateCcw } from 'lucide-react'
 import type {
   NightwaveChallengeItem,
   NightwaveChallengeTier,
@@ -10,7 +10,12 @@ import {
   useTodoStore,
   type ArchivedNightwaveChallenge,
 } from '../../store/useTodoStore'
-import { formatCountdown, getNextBeijingMonday8amMs } from '../../utils/time'
+import {
+  formatBeijingShortDateTime,
+  formatCountdown,
+  getNextBeijingMonday8amMs,
+} from '../../utils/time'
+import { ModalShell } from '../ui/ModalShell'
 import { FloatingTooltip } from '../ui/ModifierTooltip'
 import {
   ElasticCheckboxIndicator,
@@ -82,6 +87,7 @@ export function NightwaveCard({
   isGridMode = false,
 }: NightwaveCardProps) {
   const rowRefs = useRef<Map<string, HTMLElement>>(new Map())
+  const [isRewardsModalOpen, setIsRewardsModalOpen] = useState<boolean>(false)
   const { widthTier } = useCardLayout()
   const isTwoColCapable = widthTier === 'regular' || widthTier === 'wide'
   const isQuarterWidth = widthTier === 'micro' || widthTier === 'quarter'
@@ -221,6 +227,16 @@ export function NightwaveCard({
   const weeklyCountdown = formatCountdown(weeklyResetTargetMs, nowMs, {
     padHours: true,
   })
+  const seasonRemainingDays =
+    data.expiryMs !== null && data.expiryMs > nowMs
+      ? Math.max(0, Math.floor((data.expiryMs - nowMs) / 86_400_000))
+      : null
+  const seasonCountdownText =
+    data.expiryMs !== null && data.expiryMs > nowMs
+      ? seasonRemainingDays !== null && seasonRemainingDays >= 1
+        ? `本期余 ${seasonRemainingDays}天`
+        : `本期余 ${formatCountdown(data.expiryMs, nowMs, { padHours: false })}`
+      : null
 
   const handleToggle = (id: string) => {
     toggleNightwaveChecked(id)
@@ -431,27 +447,51 @@ export function NightwaveCard({
   }
 
   return (
+    <>
     <CardShell
       title="午夜电波任务"
-      titleExtra={
-        !data.isUnsupportedSource && !isQuarterWidth ? (
-          <span className="wf-meta hidden font-normal text-[var(--text-secondary)] sm:inline">
-            {data.seasonLabel}
-            {totalCount > 0 ? ` · ${activeCompletedCount}/${totalCount}` : ''}
-          </span>
-        ) : undefined
-      }
       headerRight={
         !data.isUnsupportedSource ? (
-          <span
-            title="午夜电波周常重置倒计时（北京时间）"
-            className={`wf-header-timer ${isQuarterWidth ? '!text-[12px]' : ''}`}
-          >
-            {!isQuarterWidth && (
-              <Clock className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
+          <div className="flex items-center gap-1.5">
+            {seasonCountdownText && !isQuarterWidth && (
+              <span
+                title={
+                  data.expiryMs
+                    ? `本期午夜电波结束时间（北京时间）：${formatBeijingShortDateTime(data.expiryMs)}`
+                    : '本期午夜电波结束倒计时'
+                }
+                className="wf-meta hidden h-7 shrink-0 items-center rounded-full bg-[var(--bg-panel)] px-2.5 font-normal text-[var(--text-secondary)] tabular-nums sm:inline-flex"
+              >
+                {seasonCountdownText}
+              </span>
             )}
-            <span>{weeklyCountdown}</span>
-          </span>
+
+            {data.rewards.length > 0 && (
+              <button
+                type="button"
+                data-no-drag="true"
+                onClick={() => setIsRewardsModalOpen(true)}
+                title="查看本期午夜电波 1–30 级奖励列表"
+                className="wf-meta inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2.5 font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--bg-panel)] hover:text-[var(--accent-text)]"
+              >
+                <Gift
+                  className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+                  aria-hidden="true"
+                />
+                {!isQuarterWidth && <span>奖励列表</span>}
+              </button>
+            )}
+
+            <span
+              title="午夜电波周常重置倒计时（北京时间）"
+              className={`wf-header-timer ${isQuarterWidth ? '!text-[12px]' : ''}`}
+            >
+              {!isQuarterWidth && (
+                <Clock className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
+              )}
+              <span>{weeklyCountdown}</span>
+            </span>
+          </div>
         ) : undefined
       }
       bodyFlexColumn
@@ -525,30 +565,44 @@ export function NightwaveCard({
             {recoveredItems.map(renderRecoveredItem)}
           </div>
 
-          {/* 底部积分计算器（自动贴底，实时联动上方活跃任务与保留任务勾选） */}
+          {/* 底部积分计算器（两行结构：第一行标题「当前积分」，第二行实际计算） */}
           <div
             data-no-drag="true"
-            className="mt-auto flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-panel)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3 py-2"
+            className="mt-auto flex flex-col gap-1.5 rounded-[var(--radius-panel)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3 py-2"
           >
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <Calculator
-                className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
-                aria-hidden="true"
-              />
-              <label className="inline-flex items-center gap-1.5">
-                <span className="wf-meta text-[var(--text-secondary)]">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <Calculator
+                  className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+                  aria-hidden="true"
+                />
+                <span className="wf-meta font-semibold text-[var(--text-primary)]">
                   当前积分
                 </span>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={currentStanding > 0 ? String(currentStanding) : ''}
-                  placeholder="0"
-                  aria-label="当前午夜电波积分"
-                  onChange={(e) => handleStandingChange(e.target.value)}
-                  className="wf-body h-7 w-20 rounded-[var(--radius-item)] border border-[var(--border-subtle)] bg-[var(--bg-item)] px-2 text-right font-semibold text-[var(--text-primary)] tabular-nums transition-colors placeholder:text-[var(--text-muted)] focus:border-[var(--accent-border)] focus:outline-none"
-                />
-              </label>
+              </div>
+
+              {totalCheckedCount > 0 && (
+                <button
+                  type="button"
+                  onClick={resetNightwaveChecks}
+                  className="wf-meta inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-1.5 py-0.5 font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-panel-hover)] hover:text-[var(--accent-text)]"
+                >
+                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                  <span>清空</span>
+                </button>
+              )}
+            </div>
+
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <input
+                type="text"
+                inputMode="numeric"
+                value={currentStanding > 0 ? String(currentStanding) : ''}
+                placeholder="0"
+                aria-label="当前午夜电波积分"
+                onChange={(e) => handleStandingChange(e.target.value)}
+                className="wf-body h-7 w-24 rounded-[var(--radius-item)] border border-[var(--border-subtle)] bg-[var(--bg-item)] px-2 text-right font-semibold text-[var(--text-primary)] tabular-nums transition-colors placeholder:text-[var(--text-muted)] focus:border-[var(--accent-border)] focus:outline-none"
+              />
 
               <span className="wf-meta text-[var(--text-muted)]">+</span>
               <span
@@ -571,20 +625,75 @@ export function NightwaveCard({
                 )}
               </span>
             </div>
-
-            {totalCheckedCount > 0 && (
-              <button
-                type="button"
-                onClick={resetNightwaveChecks}
-                className="wf-meta inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-1.5 py-0.5 font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-panel-hover)] hover:text-[var(--accent-text)]"
-              >
-                <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                <span>清空</span>
-              </button>
-            )}
           </div>
         </div>
       )}
     </CardShell>
+
+    {isRewardsModalOpen && (
+      <ModalShell
+        open={isRewardsModalOpen}
+        onClose={() => setIsRewardsModalOpen(false)}
+        title="午夜电波 · 本期奖励列表"
+        subtitle={
+          data.expiryMs
+            ? `${data.seasonLabel} · 结束于 ${formatBeijingShortDateTime(data.expiryMs)}（北京时间）`
+            : data.seasonLabel
+        }
+        icon={<Gift className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />}
+        dialogClassName="w-[min(48rem,calc(100vw-2rem))]"
+        panelClassName="max-h-[82vh]"
+      >
+        <div className="wf-scroll-area space-y-3 overflow-y-auto px-5 py-4">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {data.rewards.map((item) => (
+              <div
+                key={`nw-rank-${item.rank}`}
+                title={
+                  item.description
+                    ? `${item.name}：${item.description}`
+                    : item.name
+                }
+                className="flex items-start gap-2 rounded-[var(--radius-item)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-2.5 py-2"
+              >
+                <span className="wf-micro mt-0.5 inline-flex h-5 min-w-[26px] shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] px-1.5 font-semibold text-[var(--accent-text)] tabular-nums">
+                  {item.rank}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-1.5">
+                    <span className="wf-body truncate font-semibold text-[var(--text-primary)]">
+                      {item.name}
+                    </span>
+                    {item.count > 1 && (
+                      <span className="wf-micro shrink-0 text-[var(--text-secondary)] tabular-nums">
+                        ×{item.count.toLocaleString('en-US')}
+                      </span>
+                    )}
+                  </div>
+                  {item.description && (
+                    <p className="wf-micro mt-0.5 line-clamp-1 font-normal text-[var(--text-secondary)]">
+                      {item.description}
+                    </p>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {data.prestigeRewardName && (
+            <div className="wf-meta flex items-center justify-between gap-2 rounded-[var(--radius-item)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3 py-2 text-[var(--text-secondary)]">
+              <span>31 级及以上每升 1 级声望奖励</span>
+              <span className="font-semibold text-[var(--accent-text)] tabular-nums">
+                {data.prestigeRewardName}
+                {data.prestigeRewardCount && data.prestigeRewardCount > 1
+                  ? ` ×${data.prestigeRewardCount}`
+                  : ''}
+              </span>
+            </div>
+          )}
+        </div>
+      </ModalShell>
+    )}
+    </>
   )
 }

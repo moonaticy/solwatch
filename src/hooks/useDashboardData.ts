@@ -16,6 +16,7 @@ import {
   getStoredExportCalendarUpgrades,
   getStoredExportChallenges,
   getStoredExportNightwave,
+  getStoredExportNightwaveRewards,
   getStoredExportRegions,
   getStoredExportRewards,
   getStoredIncursionsSchedule,
@@ -29,11 +30,13 @@ import {
   subscribeExportCalendarUpgradesLoaded,
   subscribeExportChallengesLoaded,
   subscribeExportNightwaveLoaded,
+  subscribeExportNightwaveRewardsLoaded,
   subscribeExportRegionsLoaded,
   subscribeExportRewardsLoaded,
   subscribeZhDictLoaded,
   type ExportCalendarUpgradesMap,
   type ExportNightwaveMap,
+  type ExportNightwaveRewardMeta,
   type ExportRegionsMap,
   type ParsedArbysSchedule,
   type ParsedIncursionsSchedule,
@@ -182,6 +185,9 @@ export function useDashboardData(nowMs: number): DashboardDataState {
     useState<ExportRewardsMap | null>(() => getStoredExportRewards())
   const [exportNightwave, setExportNightwave] =
     useState<ExportNightwaveMap | null>(() => getStoredExportNightwave())
+  const [exportNightwaveRewards, setExportNightwaveRewards] = useState<
+    ExportNightwaveRewardMeta[] | null
+  >(() => getStoredExportNightwaveRewards())
   const [exportCalendarUpgrades, setExportCalendarUpgrades] =
     useState<ExportCalendarUpgradesMap | null>(() =>
       getStoredExportCalendarUpgrades(),
@@ -323,6 +329,11 @@ export function useDashboardData(nowMs: number): DashboardDataState {
       hasExportNightwaveRef.current = true
       setExportNightwave(nw)
     })
+    const unsubNightwaveRewards = subscribeExportNightwaveRewardsLoaded(
+      (rewards) => {
+        setExportNightwaveRewards(rewards)
+      },
+    )
     const unsubCalendarUpgrades = subscribeExportCalendarUpgradesLoaded(
       (upgrades) => {
         hasExportCalendarUpgradesRef.current = true
@@ -336,6 +347,7 @@ export function useDashboardData(nowMs: number): DashboardDataState {
       unsubChallenges()
       unsubRewards()
       unsubNightwave()
+      unsubNightwaveRewards()
       unsubCalendarUpgrades()
     }
   }, [])
@@ -654,6 +666,7 @@ export function useDashboardData(nowMs: number): DashboardDataState {
             exportNightwave,
             zhDict,
             minuteBucketMs,
+            exportNightwaveRewards,
           ),
         {
           season: null,
@@ -662,10 +675,19 @@ export function useDashboardData(nowMs: number): DashboardDataState {
           expiryMs: null,
           weeklyResetMs: null,
           challenges: [],
+          rewards: [],
+          prestigeRewardName: null,
+          prestigeRewardCount: null,
           isUnsupportedSource: false,
         },
       ),
-    [worldState, exportNightwave, zhDict, minuteBucketMs],
+    [
+      worldState,
+      exportNightwave,
+      exportNightwaveRewards,
+      zhDict,
+      minuteBucketMs,
+    ],
   )
 
   const steelPathParsed = useMemo(

@@ -869,10 +869,10 @@ export function AreaBountiesCard({
                       data-no-drag="true"
                       disabled={isEditMode && isGridMode}
                       onClick={() => focusCard('calendar1999')}
-                      title="跳转到长期信息页的 1999 日历卡片"
+                      title="跳转到长期信息页的 1999 月历卡片"
                       className="wf-meta inline-flex h-6 shrink-0 cursor-pointer items-center gap-0.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2 font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--bg-panel)] hover:text-[var(--accent-text)] disabled:pointer-events-none disabled:opacity-50"
                     >
-                      <span>1999 日历</span>
+                      <span>1999 月历</span>
                       <ArrowUpRight
                         className="h-3 w-3 shrink-0"
                         aria-hidden="true"
