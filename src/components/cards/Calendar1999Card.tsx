@@ -139,6 +139,23 @@ export function Calendar1999Card({
     triggerElasticRowNudge(rowRefs.current.get(challengeId) ?? null)
   }
 
+  const colCount = isWide ? 4 : isMedium ? 2 : 1
+
+  const dayColumns = useMemo(() => {
+    if (colCount <= 1 || data.days.length === 0) return [data.days]
+    const cols: Calendar1999DayEntry[][] = []
+    const total = data.days.length
+    const baseSize = Math.floor(total / colCount)
+    const remainder = total % colCount
+    let cursor = 0
+    for (let c = 0; c < colCount; c += 1) {
+      const size = baseSize + (c < remainder ? 1 : 0)
+      cols.push(data.days.slice(cursor, cursor + size))
+      cursor += size
+    }
+    return cols
+  }, [data.days, colCount])
+
   const gridColsClass = isWide
     ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
     : isMedium
@@ -498,8 +515,12 @@ export function Calendar1999Card({
           </p>
         </div>
       ) : (
-        <div className={`grid gap-2.5 ${gridColsClass}`}>
-          {data.days.map(renderDayCard)}
+        <div className={`grid items-start gap-2.5 ${gridColsClass}`}>
+          {dayColumns.map((colEntries, colIdx) => (
+            <div key={`col-${colIdx}`} className="flex min-w-0 flex-col gap-2">
+              {colEntries.map(renderDayCard)}
+            </div>
+          ))}
         </div>
       )}
 
