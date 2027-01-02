@@ -1,3 +1,4 @@
+mod desktop_notification;
 mod hot_update;
 
 use std::sync::{Arc, OnceLock};
@@ -160,6 +161,11 @@ pub fn run() {
             hot_update::serve_solwatch_protocol(manager, ctx.app_handle(), request)
         })
         .setup(move |app| {
+            // 便携版 Windows 端轻量自注册 HKCU AUMID（失败安全降级，绝不阻断启动）
+            if let Err(err) = desktop_notification::ensure_aumid_registered(app.handle()) {
+                eprintln!("[desktop_notification] 启动阶段 AUMID 自注册降级: {err}");
+            }
+
             let manager = Arc::new(hot_update::HotUpdateManager::initialize(app.handle()));
             let _ = protocol_manager_slot.set(Arc::clone(&manager));
             app.manage(manager);
@@ -186,6 +192,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             fetch_worldstate,
             open_external_url,
+            desktop_notification::get_desktop_notification_status,
+            desktop_notification::send_desktop_notification,
             hot_update::check_hot_update,
             hot_update::download_and_stage_update,
             hot_update::confirm_frontend_ready,

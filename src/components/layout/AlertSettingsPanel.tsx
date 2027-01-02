@@ -71,7 +71,7 @@ import {
 import {
   SOUND_PRESET_LIST,
   notifier,
-  type NotifierPermissionState,
+  type NotificationCapabilitySnapshot,
   type SoundPresetId,
 } from '../../services/notifier'
 import { useAlertStore } from '../../store/useAlertStore'
@@ -366,9 +366,11 @@ export function AlertSettingsPanel({ nowMs, isOpen }: AlertSettingsPanelProps) {
     reload: reloadStarChart,
   } = useStarChartIndex(isOpen)
 
-  const [permission, setPermission] = useState<NotifierPermissionState>(() =>
-    notifier.getPermission(),
+  const [capability, setCapability] = useState<NotificationCapabilitySnapshot>(
+    () => notifier.getCapability(),
   )
+  const permission = capability.permission
+  const isDesktopRuntime = capability.isDesktop
   const [testFeedback, setTestFeedback] = useState<{
     tone: 'success' | 'warn'
     text: string
@@ -475,7 +477,9 @@ export function AlertSettingsPanel({ nowMs, isOpen }: AlertSettingsPanelProps) {
   }, [editorState, rules])
 
   const syncPermissionState = useCallback(() => {
-    setPermission(notifier.getPermission())
+    void notifier.refreshCapability(false).then((next) => {
+      setCapability(next)
+    })
   }, [])
 
   useEffect(() => {
@@ -485,9 +489,10 @@ export function AlertSettingsPanel({ nowMs, isOpen }: AlertSettingsPanelProps) {
   }, [isOpen, syncPermissionState])
 
   useEffect(() => {
+    if (isDesktopRuntime) return
     window.addEventListener('focus', syncPermissionState)
     return () => window.removeEventListener('focus', syncPermissionState)
-  }, [syncPermissionState])
+  }, [isDesktopRuntime, syncPermissionState])
 
   useEffect(() => {
     let active = true
@@ -653,7 +658,8 @@ export function AlertSettingsPanel({ nowMs, isOpen }: AlertSettingsPanelProps) {
 
   const handleRequestPermission = async () => {
     const next = await notifier.requestPermission()
-    setPermission(next)
+    setCapability(notifier.getCapability())
+    if (isDesktopRuntime) return
     if (next === 'granted') {
       setTestFeedback({
         tone: 'success',
@@ -680,7 +686,7 @@ export function AlertSettingsPanel({ nowMs, isOpen }: AlertSettingsPanelProps) {
         muted,
       },
     )
-    setPermission(result.permission)
+    setCapability(result.capability)
 
     const dndNote =
       quietConfig.dndEnabled ||
@@ -703,6 +709,29 @@ export function AlertSettingsPanel({ nowMs, isOpen }: AlertSettingsPanelProps) {
         tone: 'success',
         text: `已弹出桌面通知（当前处于静音状态，未播放提示音）。${dndNote}`,
       })
+    } else if (result.capability.isDesktop) {
+      if (result.capability.mode === 'desktop-legacy-shell') {
+        setTestFeedback({
+          tone: 'warn',
+          text: result.soundResult.played
+            ? `提示音已播放；当前桌面端外壳版本较低，仅支持提示音，请下载新版客户端开启系统通知。${dndNote}`
+            : muted
+              ? `当前桌面端外壳版本较低且已开启静音开关，请关闭静音试听提示音或下载新版客户端。${dndNote}`
+              : `当前桌面端外壳版本较低，仅支持提示音，请下载新版客户端开启系统通知。${dndNote}`,
+        })
+      } else if (result.notificationError) {
+        setTestFeedback({
+          tone: 'warn',
+          text: `${result.soundResult.played ? '提示音已播放，但' : ''}${result.notificationError}。${dndNote}`,
+        })
+      } else {
+        setTestFeedback({
+          tone: 'warn',
+          text: result.soundResult.played
+            ? `提示音已播放；当前桌面端暂不支持原生系统弹窗。${dndNote}`
+            : `当前桌面端暂不支持原生系统弹窗${muted ? '，且已开启静音开关' : ''}。${dndNote}`,
+        })
+      }
     } else if (!result.notificationSent && result.soundResult.played) {
       const permTip =
         result.permission === 'default'
@@ -887,11 +916,31 @@ export function AlertSettingsPanel({ nowMs, isOpen }: AlertSettingsPanelProps) {
           <div className="flex items-center gap-2">
             <BellRing className="h-4 w-4 text-[var(--accent)]" />
             <h3 className="wf-title-sub text-[var(--text-primary)]">
-              权限申请
+              {isDesktopRuntime ? '系统通知' : '权限申请'}
             </h3>
           </div>
 
-          {permission === 'granted' ? (
+          {isDesktopRuntime ? (
+            capability.mode === 'desktop-native-ready' ? (
+              <span className="wf-badge gap-1 bg-[var(--status-success-bg)] text-[var(--status-success-text)]">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                系统通知已就绪（桌面端原生）
+              </span>
+            ) : capability.mode === 'desktop-legacy-shell' ? (
+              <span className="wf-badge gap-1 bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]">
+                <AlertTriangle className="h-3.5 w-3.5" />
+                外壳版本较低（仅提示音）
+              </span>
+            ) : capability.mode === 'desktop-probing' ? (
+              <span className="wf-badge gap-1 bg-[var(--bg-card)] text-[var(--text-secondary)]">
+                检测系统通知状态...
+              </span>
+            ) : (
+              <span className="wf-badge gap-1 bg-[var(--bg-card)] text-[var(--text-secondary)]">
+                当前平台暂不支持原生弹窗
+              </span>
+            )
+          ) : permission === 'granted' ? (
             <span className="wf-badge gap-1 bg-[var(--status-success-bg)] text-[var(--status-success-text)]">
               <ShieldCheck className="h-3.5 w-3.5" />
               桌面通知已授权
@@ -913,7 +962,19 @@ export function AlertSettingsPanel({ nowMs, isOpen }: AlertSettingsPanelProps) {
           )}
         </div>
 
-        {permission === 'denied' && (
+        {isDesktopRuntime && capability.mode === 'desktop-native-ready' && (
+          <p className="wf-meta text-[var(--text-secondary)]">
+            若未看到弹窗，请检查 Windows 设置 - 系统 - 通知 是否关闭了勿扰/专注助手
+          </p>
+        )}
+
+        {isDesktopRuntime && capability.mode === 'desktop-legacy-shell' && (
+          <p className="wf-body rounded-[var(--radius-item)] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-2 text-[var(--status-warning-text)]">
+            当前桌面端外壳版本较低，仅支持提示音，请下载新版客户端开启系统通知
+          </p>
+        )}
+
+        {!isDesktopRuntime && permission === 'denied' && (
           <p className="wf-body rounded-[var(--radius-item)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-2 text-[var(--status-danger-text)]">
             开启引导：请点击浏览器地址栏最左侧的「锁形 / 设置图标」，将
             <strong className="font-semibold"> 通知 </strong>
@@ -922,7 +983,7 @@ export function AlertSettingsPanel({ nowMs, isOpen }: AlertSettingsPanelProps) {
         )}
 
         <div className="flex flex-wrap gap-2">
-          {permission === 'default' && (
+          {!isDesktopRuntime && permission === 'default' && (
             <button
               type="button"
               onClick={() => void handleRequestPermission()}

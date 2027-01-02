@@ -1,17 +1,50 @@
 /**
- * 解耦的跨端通知与音频服务（M4 完整实现）
+ * 解耦的跨端通知与音频服务（Web / Tauri 2.0 桌面端双端适配）
  *
  * 架构边界：
- * 1. 桌面弹窗：默认采用浏览器原生 Notification API，清晰处理 default / granted / denied / unsupported 四态；
- *    通过 NotifierPlatformAdapter 预留统一接口，后期 V3 接入 Tauri 2.0 时只需注入原生通知适配器即可无缝切换。
+ * 1. 桌面弹窗：
+ *    - 纯 Web 端：沿用浏览器原生 Notification API，清晰处理 default / granted / denied / unsupported 四态；
+ *    - Tauri 桌面端：不依赖 WebView Notification 或 tauri-plugin-notification JS shim，
+ *      而是通过 Rust 原生命令 `get_desktop_notification_status` / `send_desktop_notification`（Windows HKCU AUMID + WinRT Toast）发送系统通知，
+ *      并对未内置新命令的旧版外壳（如 v0.1.0）自动优雅降级为仅提示音。
  * 2. 内置极简提示音：基于 Web Audio API 零外部依赖合成 3 种清爽短提示音（清脆叮咚 / 双音脉冲 / 柔和提示）。
  * 3. 自定义音效与音量控制：支持 0-100% 音量与一键静音，自动从独立 IndexedDB 读取自定义音频，
  *    并完整捕获浏览器的自动播放拦截异常（NotAllowedError），绝不因未交互播音而导致通知或界面崩溃。
  */
 
+import { invokeTauriCommand, isTauriDesktop } from './api/httpClient'
 import { getCustomAudioPlayableUrl } from './customAudioStorage'
 
 export type NotifierPermissionState = NotificationPermission | 'unsupported'
+
+export type DesktopNotificationCapability =
+  | 'web'
+  | 'desktop-probing'
+  | 'desktop-native-ready'
+  | 'desktop-legacy-shell'
+  | 'desktop-unsupported'
+
+export interface DesktopNotificationStatusResponse {
+  supported: boolean
+  ready: boolean
+  permission: string
+  platform: string
+  aumid: string
+  aumidRegistered: boolean
+  message?: string | null
+}
+
+export interface NotificationCapabilitySnapshot {
+  isDesktop: boolean
+  mode: DesktopNotificationCapability
+  permission: NotifierPermissionState
+  message?: string | null
+}
+
+export interface DesktopNotificationSendResult {
+  sent: boolean
+  error?: string
+}
 
 export type SoundPresetId = 'chime' | 'pulse' | 'soft' | 'custom'
 
@@ -71,7 +104,9 @@ export interface SoundPlayResult {
 
 export interface DispatchAlertResult {
   notificationSent: boolean
+  notificationError?: string
   permission: NotifierPermissionState
+  capability: NotificationCapabilitySnapshot
   soundResult: SoundPlayResult
 }
 
@@ -142,7 +177,103 @@ const webNotificationAdapter: NotifierPlatformAdapter = {
 }
 
 let activeAdapter: NotifierPlatformAdapter = webNotificationAdapter
+let hasCustomAdapter = false
 let sharedAudioContext: AudioContext | null = null
+
+let cachedDesktopCapability: NotificationCapabilitySnapshot = {
+  isDesktop: true,
+  mode: 'desktop-probing',
+  permission: 'unsupported',
+  message: null,
+}
+let desktopProbePromise: Promise<NotificationCapabilitySnapshot> | null = null
+let hasCompletedDesktopProbe = false
+
+function extractErrorMessage(err: unknown): string {
+  if (typeof err === 'string') return err
+  if (err instanceof Error && err.message) return err.message
+  try {
+    return String(err)
+  } catch {
+    return '未知错误'
+  }
+}
+
+function getWebCapabilitySnapshot(): NotificationCapabilitySnapshot {
+  return {
+    isDesktop: false,
+    mode: 'web',
+    permission: activeAdapter.getPermission(),
+    message: null,
+  }
+}
+
+async function probeDesktopCapability(
+  forceRefresh = false,
+): Promise<NotificationCapabilitySnapshot> {
+  if (!isTauriDesktop()) {
+    return getWebCapabilitySnapshot()
+  }
+
+  if (!forceRefresh && hasCompletedDesktopProbe) {
+    return cachedDesktopCapability
+  }
+
+  if (!forceRefresh && desktopProbePromise) {
+    return desktopProbePromise
+  }
+
+  const probe = invokeTauriCommand<DesktopNotificationStatusResponse>(
+    'get_desktop_notification_status',
+  )
+    .then((status): NotificationCapabilitySnapshot => {
+      if (status && status.supported && status.ready) {
+        cachedDesktopCapability = {
+          isDesktop: true,
+          mode: 'desktop-native-ready',
+          permission: 'granted',
+          message: status.message ?? null,
+        }
+      } else {
+        cachedDesktopCapability = {
+          isDesktop: true,
+          mode: 'desktop-unsupported',
+          permission: 'unsupported',
+          message: status?.message ?? '当前桌面端平台暂不支持原生系统通知',
+        }
+      }
+      hasCompletedDesktopProbe = true
+      return cachedDesktopCapability
+    })
+    .catch((err): NotificationCapabilitySnapshot => {
+      const msg = extractErrorMessage(err)
+      console.info(
+        '[notifier] 桌面端原生通知探活未命中（可能为旧版客户端外壳），已降级为仅提示音:',
+        msg,
+      )
+      cachedDesktopCapability = {
+        isDesktop: true,
+        mode: 'desktop-legacy-shell',
+        permission: 'unsupported',
+        message: msg,
+      }
+      hasCompletedDesktopProbe = true
+      return cachedDesktopCapability
+    })
+    .finally(() => {
+      if (desktopProbePromise === probe) {
+        desktopProbePromise = null
+      }
+    })
+
+  desktopProbePromise = probe
+  return probe
+}
+
+// 桌面端启动时后台静默探活，提前完成 HKCU AUMID 自注册与新旧外壳判定
+if (isTauriDesktop()) {
+  void probeDesktopCapability(false)
+}
 
 function clampVolumeUnit(volumePercent: number): number {
   if (!Number.isFinite(volumePercent)) return 0.7
@@ -389,24 +520,85 @@ async function playCustomUploadedSound(
 
 export const notifier = {
   /**
-   * 供后期 V3 Tauri 2.0 注入原生系统通知实现
+   * 供自定义宿主环境注入平台通知适配器
    */
   registerPlatformAdapter(adapter: NotifierPlatformAdapter): void {
     activeAdapter = adapter
+    hasCustomAdapter = true
+  },
+
+  isDesktopRuntime(): boolean {
+    return isTauriDesktop()
+  },
+
+  /**
+   * 同步获取当前通知能力快照（纯 Web 端即时返回浏览器状态，桌面端返回最近一次探活结果）
+   */
+  getCapability(): NotificationCapabilitySnapshot {
+    if (hasCustomAdapter || !isTauriDesktop()) {
+      return getWebCapabilitySnapshot()
+    }
+    return cachedDesktopCapability
+  },
+
+  /**
+   * 异步探活并刷新通知能力（桌面端调用 Rust `get_desktop_notification_status`，旧壳安全降级）
+   */
+  async refreshCapability(
+    forceRefresh = false,
+  ): Promise<NotificationCapabilitySnapshot> {
+    if (hasCustomAdapter || !isTauriDesktop()) {
+      return getWebCapabilitySnapshot()
+    }
+    return probeDesktopCapability(forceRefresh)
   },
 
   getPermission(): NotifierPermissionState {
-    return activeAdapter.getPermission()
+    if (hasCustomAdapter || !isTauriDesktop()) {
+      return activeAdapter.getPermission()
+    }
+    return cachedDesktopCapability.permission
   },
 
   async requestPermission(): Promise<NotifierPermissionState> {
-    return activeAdapter.requestPermission()
+    if (hasCustomAdapter || !isTauriDesktop()) {
+      return activeAdapter.requestPermission()
+    }
+    const capability = await probeDesktopCapability(true)
+    return capability.permission
+  },
+
+  async sendDesktopNotificationDetailed(
+    payload: DesktopNotificationPayload,
+  ): Promise<DesktopNotificationSendResult> {
+    if (hasCustomAdapter || !isTauriDesktop()) {
+      const sent = await activeAdapter.sendDesktopNotification(payload)
+      return { sent }
+    }
+
+    const capability = await probeDesktopCapability(false)
+    if (capability.mode !== 'desktop-native-ready') {
+      return { sent: false }
+    }
+
+    try {
+      await invokeTauriCommand<void>('send_desktop_notification', {
+        title: payload.title,
+        body: payload.body,
+      })
+      return { sent: true }
+    } catch (err) {
+      const errorMsg = extractErrorMessage(err)
+      console.warn('[notifier] 桌面端原生通知发送失败，已安全降级:', err)
+      return { sent: false, error: errorMsg }
+    }
   },
 
   async sendDesktopNotification(
     payload: DesktopNotificationPayload,
   ): Promise<boolean> {
-    return activeAdapter.sendDesktopNotification(payload)
+    const result = await this.sendDesktopNotificationDetailed(payload)
+    return result.sent
   },
 
   async playSound(options: SoundPlayOptions): Promise<SoundPlayResult> {
@@ -429,15 +621,17 @@ export const notifier = {
     payload: DesktopNotificationPayload,
     soundOptions: SoundPlayOptions,
   ): Promise<DispatchAlertResult> {
-    const permission = activeAdapter.getPermission()
-    const [notificationSent, soundResult] = await Promise.all([
-      activeAdapter.sendDesktopNotification(payload),
+    const [sendResult, soundResult] = await Promise.all([
+      this.sendDesktopNotificationDetailed(payload),
       this.playSound(soundOptions),
     ])
+    const capability = this.getCapability()
 
     return {
-      notificationSent,
-      permission,
+      notificationSent: sendResult.sent,
+      notificationError: sendResult.error,
+      permission: capability.permission,
+      capability,
       soundResult,
     }
   },
