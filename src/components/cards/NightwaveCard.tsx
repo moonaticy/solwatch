@@ -466,22 +466,6 @@ export function NightwaveCard({
               </span>
             )}
 
-            {data.rewards.length > 0 && (
-              <button
-                type="button"
-                data-no-drag="true"
-                onClick={() => setIsRewardsModalOpen(true)}
-                title="查看本期午夜电波 1–30 级奖励列表"
-                className="wf-meta inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2.5 font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--bg-panel)] hover:text-[var(--accent-text)]"
-              >
-                <Gift
-                  className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
-                  aria-hidden="true"
-                />
-                {!isQuarterWidth && <span>奖励列表</span>}
-              </button>
-            )}
-
             <span
               title="午夜电波周常重置倒计时（北京时间）"
               className={`wf-header-timer ${isQuarterWidth ? '!text-[12px]' : ''}`}
@@ -593,37 +577,55 @@ export function NightwaveCard({
               )}
             </div>
 
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <input
-                type="text"
-                inputMode="numeric"
-                value={currentStanding > 0 ? String(currentStanding) : ''}
-                placeholder="0"
-                aria-label="当前午夜电波积分"
-                onChange={(e) => handleStandingChange(e.target.value)}
-                className="wf-body h-7 w-24 rounded-[var(--radius-item)] border border-[var(--border-subtle)] bg-[var(--bg-item)] px-2 text-right font-semibold text-[var(--text-primary)] tabular-nums transition-colors placeholder:text-[var(--text-muted)] focus:border-[var(--accent-border)] focus:outline-none"
-              />
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={currentStanding > 0 ? String(currentStanding) : ''}
+                  placeholder="0"
+                  aria-label="当前午夜电波积分"
+                  onChange={(e) => handleStandingChange(e.target.value)}
+                  className="wf-body h-7 w-24 rounded-[var(--radius-item)] border border-[var(--border-subtle)] bg-[var(--bg-item)] px-2 text-right font-semibold text-[var(--text-primary)] tabular-nums transition-colors placeholder:text-[var(--text-muted)] focus:border-[var(--accent-border)] focus:outline-none"
+                />
 
-              <span className="wf-meta text-[var(--text-muted)]">+</span>
-              <span
-                title="上方已勾选的本周与保留任务积分总和"
-                className="wf-body inline-flex items-baseline gap-1 font-semibold text-[var(--accent-text)] tabular-nums"
-              >
-                <span className="wf-meta font-normal text-[var(--text-secondary)]">
-                  本周
-                </span>
-                <span>{selectedStanding.toLocaleString('zh-CN')}</span>
-              </span>
-
-              <span className="wf-meta text-[var(--text-muted)]">=</span>
-              <span className="wf-body inline-flex items-baseline gap-1 font-bold text-[var(--text-primary)] tabular-nums">
-                <span>{totalStanding.toLocaleString('zh-CN')}</span>
-                {rankGain > 0 && (
-                  <span className="wf-micro rounded-full bg-[var(--accent-soft)] px-1.5 py-0.5 font-semibold text-[var(--accent-text)]">
-                    +{rankGain} 级
+                <span className="wf-meta text-[var(--text-muted)]">+</span>
+                <span
+                  title="上方已勾选的本周与保留任务积分总和"
+                  className="wf-body inline-flex items-baseline gap-1 font-semibold text-[var(--accent-text)] tabular-nums"
+                >
+                  <span className="wf-meta font-normal text-[var(--text-secondary)]">
+                    本周
                   </span>
-                )}
-              </span>
+                  <span>{selectedStanding.toLocaleString('zh-CN')}</span>
+                </span>
+
+                <span className="wf-meta text-[var(--text-muted)]">=</span>
+                <span className="wf-body inline-flex items-baseline gap-1 font-bold text-[var(--text-primary)] tabular-nums">
+                  <span>{totalStanding.toLocaleString('zh-CN')}</span>
+                  {rankGain > 0 && (
+                    <span className="wf-micro rounded-full bg-[var(--accent-soft)] px-1.5 py-0.5 font-semibold text-[var(--accent-text)]">
+                      +{rankGain} 级
+                    </span>
+                  )}
+                </span>
+              </div>
+
+              {data.rewards.length > 0 && (
+                <button
+                  type="button"
+                  data-no-drag="true"
+                  onClick={() => setIsRewardsModalOpen(true)}
+                  title="查看本期午夜电波 1–30 级奖励列表"
+                  className="wf-meta inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2.5 font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--bg-panel-hover)] hover:text-[var(--accent-text)]"
+                >
+                  <Gift
+                    className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+                    aria-hidden="true"
+                  />
+                  <span>奖励列表</span>
+                </button>
+              )}
             </div>
           </div>
         </div>
