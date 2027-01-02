@@ -508,7 +508,11 @@ export type Calendar1999SeasonCode =
   | 'CST_AUTUMN'
   | 'CST_WINTER'
 
-export type Calendar1999EventKind = 'challenge' | 'reward' | 'upgrade'
+export type Calendar1999EventKind =
+  | 'challenge'
+  | 'reward'
+  | 'upgrade'
+  | 'birthday'
 
 export interface Calendar1999ChallengeInfo {
   id: string
@@ -528,6 +532,14 @@ export interface Calendar1999UpgradeOption {
   upgradePath: string
   name: string
   description: string
+  owner?: string
+}
+
+export interface Calendar1999BirthdayInfo {
+  name: string
+  englishName: string
+  warframe: string
+  group: '六人组' | '圆桌会'
 }
 
 export interface Calendar1999DayEntry {
@@ -537,6 +549,7 @@ export interface Calendar1999DayEntry {
   challenge?: Calendar1999ChallengeInfo
   rewards?: Calendar1999RewardOption[]
   upgrades?: Calendar1999UpgradeOption[]
+  birthday?: Calendar1999BirthdayInfo
 }
 
 export interface Calendar1999Data {

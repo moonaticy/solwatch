@@ -1,11 +1,20 @@
 /**
  * 1999 日历（KnownCalendarSeasons）解析器
  * - 解析当前季节、年份迭代、重置倒计时与下周季节预告；
- * - 完整解析 CET_CHALLENGE（先代入 |COUNT| 再清洗标记）、CET_REWARD（二选一 + 日历组合包简中兜底）、
- *   CET_UPGRADE（结合裁剪后的 ExportUpgrades 缓存与 dict.zh.json）；
- * - 严禁界面漏出 /Lotus/... 原始路径。
+ * - 完整解析 4 类日程：
+ *   1) CET_CHALLENGE：经 ExportChallenges.json（/Calendar1999/）+ dict.zh.json 解析，先代入 |COUNT| 再清洗标记，并配简中兜底；
+ *   2) CET_REWARD：二选一奖品（动态解析 + 简中组合包兜底）；
+ *   3) CET_UPGRADE：三选一六人组覆写（优先动态表，缺失时命中 calendar1999Data 完整简中词表与效果说明）；
+ *   4) 生日日程（空事件日 / CET_PLOT + 当季固定原型战甲生日补全）；
+ * - 严禁界面漏出 /Lotus/... 原始路径或未翻译的英文驼峰名。
  */
 
+import {
+  getBirthdayByDayOfYear,
+  getBirthdaysForSeason,
+  humanizeCalendarChallengeFallbackZh,
+  lookupCalendarUpgradeFallback,
+} from '../../data/calendar1999Data'
 import {
   isHighValueReward,
   resolveAlertOrInvasionItemName,
@@ -32,33 +41,29 @@ interface SeasonMeta {
   code: Calendar1999SeasonCode
   label: string
   nextLabel: string
-  months: readonly [number, number, number]
 }
 
+/** Warframe 1999 季节循环：冬（1–3月）→ 春（4–6月）→ 夏（7–9月）→ 秋（10–12月） */
 const SEASON_META_MAP: Record<Calendar1999SeasonCode, SeasonMeta> = {
+  CST_WINTER: {
+    code: 'CST_WINTER',
+    label: '冬季',
+    nextLabel: '春季',
+  },
   CST_SPRING: {
     code: 'CST_SPRING',
     label: '春季',
     nextLabel: '夏季',
-    months: [1, 2, 3],
   },
   CST_SUMMER: {
     code: 'CST_SUMMER',
     label: '夏季',
     nextLabel: '秋季',
-    months: [4, 5, 6],
   },
   CST_AUTUMN: {
     code: 'CST_AUTUMN',
     label: '秋季',
     nextLabel: '冬季',
-    months: [7, 8, 9],
-  },
-  CST_WINTER: {
-    code: 'CST_WINTER',
-    label: '冬季',
-    nextLabel: '春季',
-    months: [10, 11, 12],
   },
 }
 
@@ -75,24 +80,10 @@ function isCalendarSeasonCode(raw: unknown): raw is Calendar1999SeasonCode {
   )
 }
 
-function formatCalendarDateLabel(
-  day: number,
-  seasonMeta: SeasonMeta | null,
-): string {
+/** KnownCalendarSeasons.Days[].day 为 1999 非闰年全年 1-indexed 第几天（1..365） */
+function formatCalendarDateLabel(day: number): string {
   if (!Number.isFinite(day) || day <= 0) return '日程'
   const dayInt = Math.trunc(day)
-
-  if (seasonMeta && dayInt <= 92) {
-    let remaining = dayInt
-    for (const m of seasonMeta.months) {
-      const mDays = MONTH_DAYS_1999[m - 1] ?? 30
-      if (remaining <= mDays) {
-        return `${m}月${remaining}日`
-      }
-      remaining -= mDays
-    }
-  }
-
   let remaining = dayInt
   for (let m = 1; m <= 12; m += 1) {
     const mDays = MONTH_DAYS_1999[m - 1] ?? 30
@@ -149,9 +140,10 @@ function lookupUpgradeMeta(
 const CALENDAR_REWARD_SEGMENT_FALLBACKS: ReadonlyArray<
   readonly [RegExp, string, boolean]
 > = [
-  [/CalendarArtifactPack/i, '赋能组合包', true],
-  [/CalendarArcanePack/i, '赋能组合包', true],
-  [/CalendarVosforPack/i, '沃斯福组合包', false],
+  [/CalendarMajorArtifactPack/i, '赋能助力：双重组合', true],
+  [/CalendarArtifactPack/i, '赋能助力', true],
+  [/CalendarArcanePack/i, '赋能助力', true],
+  [/CalendarVosforPack/i, '荧尘储藏箱', false],
   [/CalendarRivenPack/i, '裂罅 Mod 组合包', true],
   [/CalendarRelicPack/i, '遗物组合包', false],
   [/CalendarEndoPack/i, '内融核心组合包', false],
@@ -166,18 +158,20 @@ const CALENDAR_REWARD_SEGMENT_FALLBACKS: ReadonlyArray<
   [/Tauforged.*Crimson|Crimson.*Tauforged/i, '陶融深红执刑官源力石', true],
   [/Tauforged.*Amber|Amber.*Tauforged/i, '陶融琥珀执刑官源力石', true],
   [/Tauforged.*Azure|Azure.*Tauforged/i, '陶融蔚蓝执刑官源力石', true],
+  [/ArchonCrystalOrange|Topaz.*Shard/i, '黄玉执刑官源力石', true],
+  [/ArchonCrystalGreen|Emerald.*Shard/i, '翠绿执刑官源力石', true],
+  [/ArchonCrystalViolet|Violet.*Shard/i, '紫晶执刑官源力石', true],
   [/ArchonShard.*Crimson|Crimson.*Shard|ArchonCrystalRed/i, '深红执刑官源力石', true],
   [/ArchonShard.*Amber|Amber.*Shard|ArchonCrystalYellow/i, '琥珀执刑官源力石', true],
   [/ArchonShard.*Azure|Azure.*Shard|ArchonCrystalBlue/i, '蔚蓝执刑官源力石', true],
-  [/OmniForma/i, '全能 Forma', true],
+  [/FormaAura|OmniForma/i, '全能 Forma', true],
   [/UmbraForma/i, 'Umbra Forma', true],
-  [/AuraForma/i, '光环 Forma', true],
   [/StanceForma/i, '架式 Forma', true],
   [/PrimaryArcaneAdapter|WeaponPrimaryArcaneUnlocker/i, '主要武器赋能槽连接器', true],
   [/SecondaryArcaneAdapter|WeaponSecondaryArcaneUnlocker/i, '次要武器赋能槽连接器', true],
   [/MeleeArcaneAdapter|WeaponMeleeArcaneUnlocker/i, '近战武器赋能槽连接器', true],
   [/AmpArcaneAdapter/i, '增幅器赋能槽连接器', true],
-  [/Vosfor/i, '沃斯福', false],
+  [/Vosfor/i, '荧尘', false],
   [/RivenCipher|RivenSilver/i, '裂罅破解器', true],
   [/Kuva/i, '赤毒', false],
   [/Endo/i, '内融核心', false],
@@ -235,14 +229,6 @@ export function resolveCalendarOrClanRewardName(
     name: fallbackName,
     isHighValue: isHighValueReward(rawItemType, fallbackName),
   }
-}
-
-function humanizeCalendarSegment(path: string, fallbackLabel: string): string {
-  const seg = stripLotusPath(path)
-    .replace(/^Calendar(?:Challenge|Override|Upgrade)?/i, '')
-    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-    .trim()
-  return seg || fallbackLabel
 }
 
 /** 收集 1999 日历中所有 CET_REWARD 物品路径，供动态物品译名解析器按需查表 */
@@ -335,25 +321,30 @@ export function parseCalendar1999(
 
   const rawDays = Array.isArray(activeSeason.Days) ? activeSeason.Days : []
   const days: Calendar1999DayEntry[] = []
+  const includedBirthdayDays = new Set<number>()
 
   for (let i = 0; i < rawDays.length; i += 1) {
     const rawDay = rawDays[i]
-    if (!rawDay || typeof rawDay !== 'object' || !Array.isArray(rawDay.events)) {
-      continue
-    }
+    if (!rawDay || typeof rawDay !== 'object') continue
     const dayNum =
       typeof rawDay.day === 'number' && Number.isFinite(rawDay.day)
         ? Math.trunc(rawDay.day)
         : i + 1
-    const dateLabel = formatCalendarDateLabel(dayNum, seasonMeta)
+    const dateLabel = formatCalendarDateLabel(dayNum)
+    const events = Array.isArray(rawDay.events) ? rawDay.events : []
 
-    const challengeEv = rawDay.events.find((e) => e?.type === 'CET_CHALLENGE')
-    const rewardEvs = rawDay.events.filter((e) => e?.type === 'CET_REWARD')
-    const upgradeEvs = rawDay.events.filter((e) => e?.type === 'CET_UPGRADE')
+    const challengeEv = events.find((e) => e?.type === 'CET_CHALLENGE')
+    const rewardEvs = events.filter((e) => e?.type === 'CET_REWARD')
+    const upgradeEvs = events.filter((e) => e?.type === 'CET_UPGRADE')
 
-    if (challengeEv && typeof challengeEv.challenge === 'string' && challengeEv.challenge.trim()) {
+    if (
+      challengeEv &&
+      typeof challengeEv.challenge === 'string' &&
+      challengeEv.challenge.trim()
+    ) {
       const challengePath = challengeEv.challenge.trim()
       const meta = lookupChallengeMeta(exportChallenges, challengePath)
+      const zhFallback = humanizeCalendarChallengeFallbackZh(challengePath)
 
       const rawTitle = meta?.name
         ? (lookupDictText(zhDict, meta.name) ?? meta.name)
@@ -361,7 +352,7 @@ export function parseCalendar1999(
       const title =
         rawTitle && !rawTitle.includes('/Lotus/')
           ? sanitizeGameMarkup(rawTitle)
-          : humanizeCalendarSegment(challengePath, '日历任务')
+          : zhFallback.title
 
       // 关键：先代入 |COUNT| / |VAL| 数值占位符，再执行 sanitizeGameMarkup，杜绝数值丢失
       const rawDesc = meta?.description
@@ -375,7 +366,7 @@ export function parseCalendar1999(
           : ''
       const description = rawDescWithCount
         ? sanitizeGameMarkup(rawDescWithCount)
-        : ''
+        : zhFallback.description
 
       days.push({
         day: dayNum,
@@ -426,6 +417,7 @@ export function parseCalendar1999(
           typeof ev.upgrade === 'string' ? ev.upgrade.trim() : ''
         if (!upgradePath) continue
         const meta = lookupUpgradeMeta(exportCalendarUpgrades, upgradePath)
+        const zhFallback = lookupCalendarUpgradeFallback(upgradePath)
 
         const rawName = meta?.name
           ? (lookupDictText(zhDict, meta.name) ?? meta.name)
@@ -433,7 +425,7 @@ export function parseCalendar1999(
         const name =
           rawName && !rawName.includes('/Lotus/')
             ? sanitizeGameMarkup(rawName)
-            : humanizeCalendarSegment(upgradePath, '季节覆写')
+            : zhFallback.name
 
         const descParts: string[] = []
         if (meta?.description) {
@@ -459,7 +451,8 @@ export function parseCalendar1999(
         upgrades.push({
           upgradePath,
           name,
-          description: descParts.join('；'),
+          description: descParts.join('；') || zhFallback.description,
+          owner: zhFallback.owner,
         })
       }
       if (upgrades.length > 0) {
@@ -470,7 +463,41 @@ export function parseCalendar1999(
           upgrades,
         })
       }
+      continue
     }
+
+    // 空事件日或剧情日：若命中原型战甲生日则渲染生日卡片
+    const birthdayDef = getBirthdayByDayOfYear(dayNum)
+    if (birthdayDef) {
+      includedBirthdayDays.add(dayNum)
+      days.push({
+        day: dayNum,
+        dateLabel: birthdayDef.dateLabel,
+        kind: 'birthday',
+        birthday: {
+          name: birthdayDef.name,
+          englishName: birthdayDef.englishName,
+          warframe: birthdayDef.warframe,
+          group: birthdayDef.group,
+        },
+      })
+    }
+  }
+
+  // 补全本季固定生日（例如圆桌会成员生日若未在 Days[] 中单独占位）
+  for (const b of getBirthdaysForSeason(seasonCode)) {
+    if (includedBirthdayDays.has(b.dayOfYear)) continue
+    days.push({
+      day: b.dayOfYear,
+      dateLabel: b.dateLabel,
+      kind: 'birthday',
+      birthday: {
+        name: b.name,
+        englishName: b.englishName,
+        warframe: b.warframe,
+        group: b.group,
+      },
+    })
   }
 
   days.sort((a, b) => a.day - b.day)

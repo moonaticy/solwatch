@@ -33,9 +33,11 @@ import {
 const LEGACY_EXPORT_REGIONS_CACHE_KEY = 'wf-status-hub-export-regions-v1'
 const EXPORT_REGIONS_CACHE_STORAGE_KEY = 'wf-status-hub-export-regions-v2'
 const EXPORT_BOUNTIES_CACHE_STORAGE_KEY = 'wf-status-hub-export-bounties-v1'
-const LEGACY_EXPORT_CHALLENGES_CACHE_STORAGE_KEY =
+const LEGACY_EXPORT_CHALLENGES_CACHE_STORAGE_KEY_V1 =
   'wf-status-hub-export-challenges-v1'
-const EXPORT_CHALLENGES_CACHE_STORAGE_KEY = 'wf-status-hub-export-challenges-v2'
+const LEGACY_EXPORT_CHALLENGES_CACHE_STORAGE_KEY_V2 =
+  'wf-status-hub-export-challenges-v2'
+const EXPORT_CHALLENGES_CACHE_STORAGE_KEY = 'wf-status-hub-export-challenges-v3'
 const EXPORT_REWARDS_CACHE_STORAGE_KEY = 'wf-status-hub-export-rewards-v1'
 const EXPORT_NIGHTWAVE_CACHE_STORAGE_KEY = 'wf-status-hub-export-nightwave-v1'
 const EXPORT_CALENDAR_UPGRADES_CACHE_STORAGE_KEY =
@@ -817,11 +819,12 @@ function compactExportChallenges(raw: unknown): ExportChallengesMap {
 
   for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
     if (!key || !val || typeof val !== 'object') continue
-    // 仅保留区域赏金（Zariman / EntratiLab / Vania 1999）与 1999 日历相关挑战，控制 localStorage 体积
+    // 仅保留区域赏金（Zariman / EntratiLab / Vania 1999）与 1999 日历（Calendar1999）相关挑战，控制 localStorage 体积
     if (
       !key.includes('/Zariman/') &&
       !key.includes('/EntratiLab/') &&
       !key.includes('/Vania/') &&
+      !key.includes('/Calendar1999/') &&
       !key.includes('/Calendar/') &&
       !key.includes('/1999/') &&
       !key.includes('/Seasons/')
@@ -962,7 +965,8 @@ export function getStoredExportBounties(): ExportBountiesMap | null {
 export function getStoredExportChallenges(): ExportChallengesMap | null {
   if (cachedExportChallengesValue) return cachedExportChallengesValue
   try {
-    window.localStorage.removeItem(LEGACY_EXPORT_CHALLENGES_CACHE_STORAGE_KEY)
+    window.localStorage.removeItem(LEGACY_EXPORT_CHALLENGES_CACHE_STORAGE_KEY_V1)
+    window.localStorage.removeItem(LEGACY_EXPORT_CHALLENGES_CACHE_STORAGE_KEY_V2)
     const raw = window.localStorage.getItem(EXPORT_CHALLENGES_CACHE_STORAGE_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw) as { data?: unknown; savedAt?: unknown } | null
