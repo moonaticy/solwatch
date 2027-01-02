@@ -22,8 +22,8 @@ import {
 } from 'react'
 import { ArrowRightToLine, RotateCcw } from 'lucide-react'
 import {
-  CARD_IDS,
   CARD_META_LIST,
+  PAGE_CARD_IDS,
   type CardId,
   type CardMeta,
 } from '../../store/defaultLayouts'
@@ -524,8 +524,10 @@ export const ShredderDock = memo(
     { open },
     ref,
   ) {
+    const activePage = useLayoutStore((s) => s.activePage)
     const cardVisibility = useLayoutStore((s) => s.cardVisibility)
     const setCardVisible = useLayoutStore((s) => s.setCardVisible)
+    const pageCardIds = PAGE_CARD_IDS[activePage]
 
     const rootRef = useRef<HTMLDivElement | null>(null)
     const slitRef = useRef<HTMLDivElement | null>(null)
@@ -535,7 +537,7 @@ export const ShredderDock = memo(
     const standbySlotElsRef = useRef<Map<CardId, HTMLDivElement>>(new Map())
 
     const [standbyOrder, setStandbyOrder] = useState<CardId[]>(() =>
-      CARD_IDS.filter((id) => !cardVisibility[id]),
+      pageCardIds.filter((id) => !cardVisibility[id]),
     )
     const [stagingCards, setStagingCards] = useState<StagingCard[]>([])
     const [pendingIds, setPendingIds] = useState<CardId[]>([])
@@ -587,11 +589,14 @@ export const ShredderDock = memo(
       hot: false,
     })
 
-    // 监听全局 cardVisibility，保持待命列表最新隐藏置顶并及时清理外部恢复的在途任务
+    // 监听当前页与全局 cardVisibility，保持待命列表仅展示本页隐藏卡片且最新隐藏置顶
     useEffect(() => {
+      const pageIdSet = new Set<CardId>(pageCardIds)
       setStandbyOrder((prev) => {
-        const stillHidden = prev.filter((id) => !cardVisibility[id])
-        const newlyHidden = CARD_IDS.filter(
+        const stillHidden = prev.filter(
+          (id) => pageIdSet.has(id) && !cardVisibility[id],
+        )
+        const newlyHidden = pageCardIds.filter(
           (id) => !cardVisibility[id] && !stillHidden.includes(id),
         )
         const next = [...newlyHidden, ...stillHidden]
@@ -607,14 +612,14 @@ export const ShredderDock = memo(
       const s = simRef.current
       for (let i = s.feeds.length - 1; i >= 0; i -= 1) {
         const f = s.feeds[i]
-        if (cardVisibility[f.cardId]) {
+        if (cardVisibility[f.cardId] || !pageIdSet.has(f.cardId)) {
           s.pieces = s.pieces.filter((st) => st.feed !== f)
           s.feeds.splice(i, 1)
           setPendingIds((prev) => prev.filter((id) => id !== f.cardId))
           setStagingCards((prev) => prev.filter((c) => c.jobId !== f.jobId))
         }
       }
-    }, [cardVisibility])
+    }, [cardVisibility, pageCardIds])
 
     // 退出编辑态时清理在途动画，避免下次打开时有透明占位残留
     useEffect(() => {

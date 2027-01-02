@@ -714,7 +714,7 @@ export const ALERT_QUICK_TEMPLATES: readonly AlertQuickTemplate[] = [
   {
     id: 'tpl-vendor-high-valence',
     title: '未毕业高效价武器（≥55%）',
-    subtitle: '武器轮换 · 信条与终幕商店出现未满 60% 且效价 ≥55% 武器时提醒',
+    subtitle: '武器兑换 · 信条与终幕商店出现未满 60% 且效价 ≥55% 武器时提醒',
     drafts: [
       {
         category: 'vendorWeapon',
@@ -1024,7 +1024,7 @@ export function buildRuleAutoSummary(
   if (rule.category === 'vendorWeapon') {
     const parts: string[] = [
       rule.vendor === 'any'
-        ? '武器轮换'
+        ? '武器兑换'
         : rule.vendor === 'tenet'
           ? '信条武器'
           : '终幕武器',

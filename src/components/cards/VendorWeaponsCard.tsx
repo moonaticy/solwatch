@@ -563,8 +563,8 @@ export function VendorWeaponsCard({
         onClick={() => rotation.refreshBoth(true)}
         onMouseEnter={() => setRefreshBtnHovered(true)}
         onMouseLeave={() => setRefreshBtnHovered(false)}
-        aria-label="刷新武器数值轮换数据"
-        title={justRefreshed ? '已同步最新轮换' : '刷新武器数值轮换数据'}
+        aria-label="刷新武器兑换数据"
+        title={justRefreshed ? '已同步最新轮换' : '刷新武器兑换数据'}
         className={`inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors disabled:opacity-60 ${
           justRefreshed
             ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
@@ -589,7 +589,7 @@ export function VendorWeaponsCard({
   return (
     <>
       <CardShell
-        title="武器数值轮换"
+        title="武器兑换"
         iconId="module-vendor"
         headerRight={headerRight}
         isEditMode={isEditMode}
@@ -600,8 +600,8 @@ export function VendorWeaponsCard({
             : '@container flex flex-1 flex-col'
         }
         editConfig={{
-          label: '武器数值轮换设置',
-          popoverTitle: '武器数值轮换',
+          label: '武器兑换设置',
+          popoverTitle: '武器兑换',
           renderPopover: ({ close }) => (
             <div className="space-y-2.5">
               {/* 子栏位排布顺序与显隐控制（保护至少保留 1 个开启） */}

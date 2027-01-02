@@ -1,4 +1,4 @@
-import { Download, RefreshCw, X } from 'lucide-react'
+import { Download, ExternalLink, RefreshCw, X } from 'lucide-react'
 import { useWebVersionCheck } from '../../hooks/useWebVersionCheck'
 import { isTauriDesktop } from '../../services/api/httpClient'
 import { useHotUpdateStore } from '../../store/useHotUpdateStore'
@@ -19,6 +19,7 @@ export function HotUpdateBanner() {
   const shellDownloadUrl = useHotUpdateStore((s) => s.shellDownloadUrl)
   const shellBannerDismissed = useHotUpdateStore((s) => s.shellBannerDismissed)
   const openShellDownloadUrl = useHotUpdateStore((s) => s.openShellDownloadUrl)
+  const openShellReleaseUrl = useHotUpdateStore((s) => s.openShellReleaseUrl)
   const dismissShellBanner = useHotUpdateStore((s) => s.dismissShellBanner)
 
   const pendingVersion = useHotUpdateStore((s) => s.pendingVersion)
@@ -48,7 +49,7 @@ export function HotUpdateBanner() {
                 className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]"
               />
               <span className="wf-body truncate font-semibold text-[var(--text-primary)]">
-                发现新版本，刷新页面即可获取最新更新
+                发现轻量更新，请点击刷新后完成。
               </span>
             </div>
 
@@ -103,18 +104,29 @@ export function HotUpdateBanner() {
                 className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]"
               />
               <span className="wf-body truncate font-semibold text-[var(--text-primary)]">
-                发现新版客户端{' '}
-                <span className="text-[var(--accent-text)] tabular-nums">
-                  v{latestShellVersion}
-                </span>
-                ，下载后覆盖当前程序即可（配置不会丢失）
+                发现重大更新，点击下载新版本。
               </span>
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
+                onClick={() => void openShellReleaseUrl()}
+                title={`在浏览器中查看 v${latestShellVersion} 更新内容`}
+                className="wf-meta inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-[var(--accent-border)] bg-[var(--bg-card)] px-2.5 font-semibold text-[var(--accent-text)] transition-colors duration-150 hover:bg-[var(--bg-panel)]"
+              >
+                <ExternalLink
+                  strokeWidth={1.75}
+                  className="h-3 w-3 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>查看更新内容</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => void openShellDownloadUrl()}
+                title={`下载 Solwatch v${latestShellVersion}`}
                 className="wf-meta inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--accent-solid)] px-3 font-semibold text-[var(--accent-on-solid)] transition-colors duration-150 hover:bg-[var(--accent-solid-hover)]"
               >
                 <Download
@@ -122,7 +134,7 @@ export function HotUpdateBanner() {
                   className="h-3 w-3 shrink-0"
                   aria-hidden="true"
                 />
-                <span>前往下载</span>
+                <span>下载新版本</span>
               </button>
 
               <button
@@ -160,11 +172,7 @@ export function HotUpdateBanner() {
               className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]"
             />
             <span className="wf-body truncate font-semibold text-[var(--text-primary)]">
-              发现新版本（
-              <span className="text-[var(--accent-text)] tabular-nums">
-                {pendingVersion}
-              </span>
-              ），点击刷新即可更新
+              轻量更新已完成，请点击刷新后完成。
             </span>
           </div>
 

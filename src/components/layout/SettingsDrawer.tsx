@@ -13,6 +13,7 @@ import {
   Check,
   Database,
   Download,
+  ExternalLink,
   Layers,
   LayoutGrid,
   Monitor,
@@ -157,6 +158,7 @@ export function SettingsDrawer({ nowMs }: SettingsDrawerProps) {
     (s) => s.applyPendingAndReload,
   )
   const openShellDownloadUrl = useHotUpdateStore((s) => s.openShellDownloadUrl)
+  const openShellReleaseUrl = useHotUpdateStore((s) => s.openShellReleaseUrl)
   const isDesktopApp = isTauriDesktop()
 
   const isEditMode = useLayoutStore((s) => s.isEditMode)
@@ -751,7 +753,7 @@ export function SettingsDrawer({ nowMs }: SettingsDrawerProps) {
 
                 <hr className="border-[var(--border-hairline)]" />
 
-                {/* 模块开关分组展示（核心与实时 7 / 赏金与周常 6，共 13 卡） */}
+                {/* 模块开关分组展示（实时信息 6 / 长期信息 7，共 13 卡） */}
                 <section className="space-y-3.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -767,7 +769,7 @@ export function SettingsDrawer({ nowMs }: SettingsDrawerProps) {
                       {visibleCardCount < CARD_META_LIST.length && (
                         <button
                           type="button"
-                          onClick={showAllCards}
+                          onClick={() => showAllCards()}
                           className="wf-body cursor-pointer font-semibold text-[var(--accent-text)] hover:underline"
                         >
                           全部显示
@@ -1018,26 +1020,40 @@ export function SettingsDrawer({ nowMs }: SettingsDrawerProps) {
                         {hotUpdateShellAvailable &&
                           hotUpdateLatestShellVersion &&
                           hotUpdateShellDownloadUrl && (
-                            <div className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-2">
                               <span className="wf-meta min-w-0 font-semibold text-[var(--text-primary)]">
-                                发现新版客户端{' '}
+                                发现重大更新{' '}
                                 <span className="text-[var(--accent-text)] tabular-nums">
                                   v{hotUpdateLatestShellVersion}
                                 </span>
-                                ，覆盖原程序即可更新
+                                ，点击下载新版本。
                               </span>
-                              <button
-                                type="button"
-                                onClick={() => void openShellDownloadUrl()}
-                                className="wf-meta inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[var(--accent-solid)] px-2.5 font-semibold text-[var(--accent-on-solid)] transition-colors duration-150 hover:bg-[var(--accent-solid-hover)]"
-                              >
-                                <Download
-                                  strokeWidth={1.75}
-                                  className="h-3 w-3 shrink-0"
-                                  aria-hidden="true"
-                                />
-                                <span>前往下载</span>
-                              </button>
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => void openShellReleaseUrl()}
+                                  className="wf-meta inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-[var(--accent-border)] bg-[var(--bg-card)] px-2.5 font-semibold text-[var(--accent-text)] transition-colors duration-150 hover:bg-[var(--bg-panel)]"
+                                >
+                                  <ExternalLink
+                                    strokeWidth={1.75}
+                                    className="h-3 w-3 shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  <span>查看更新内容</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void openShellDownloadUrl()}
+                                  className="wf-meta inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[var(--accent-solid)] px-2.5 font-semibold text-[var(--accent-on-solid)] transition-colors duration-150 hover:bg-[var(--accent-solid-hover)]"
+                                >
+                                  <Download
+                                    strokeWidth={1.75}
+                                    className="h-3 w-3 shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  <span>下载新版本</span>
+                                </button>
+                              </div>
                             </div>
                           )}
 

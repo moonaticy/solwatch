@@ -9,9 +9,9 @@ import {
 } from 'react'
 import { ArrowUp } from 'lucide-react'
 import {
-  CARD_IDS,
   GRID_BREAKPOINTS,
   GRID_COLS,
+  PAGE_CARD_IDS,
   groupCardsIntoRows,
   type ArchimedeaSubId,
   type AreaBountySubId,
@@ -50,7 +50,7 @@ const TOC_CARD_LABELS: Record<CardId, string> = {
   circuit: '无尽回廊',
   arbitration: '仲裁',
   voidTrader: '虚空商人',
-  vendorWeapons: '武器数值轮换',
+  vendorWeapons: '武器兑换',
   archonHunt: '执刑官猎杀',
   sortie: '突击',
   incursions: '钢铁侵袭',
@@ -142,6 +142,7 @@ export const DashboardTocSidebar = memo(function DashboardTocSidebar({
     return () => mq.removeEventListener('change', sync)
   }, [])
 
+  const activePage = useLayoutStore((s) => s.activePage)
   const desktopLayouts = useLayoutStore((s) =>
     useLgBreakpoint ? s.layouts.lg : s.layouts.md,
   )
@@ -192,7 +193,9 @@ export const DashboardTocSidebar = memo(function DashboardTocSidebar({
   ])
 
   const tocGroups = useMemo<TocRowGroup[]>(() => {
-    const visibleIds = CARD_IDS.filter((id) => cardVisibility[id])
+    const visibleIds = PAGE_CARD_IDS[activePage].filter(
+      (id) => cardVisibility[id],
+    )
     const rows = groupCardsIntoRows(visibleIds, desktopLayouts, GRID_COLS.lg)
 
     return rows.map((row) => {
@@ -218,7 +221,7 @@ export const DashboardTocSidebar = memo(function DashboardTocSidebar({
         groupY: row.groupY,
       }
     })
-  }, [desktopLayouts, cardVisibility, soloSubtitleMap])
+  }, [activePage, desktopLayouts, cardVisibility, soloSubtitleMap])
 
   const [activeGroupId, setActiveGroupId] = useState<string>(
     () => tocGroups[0]?.id ?? '',

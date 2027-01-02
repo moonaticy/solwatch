@@ -23,6 +23,7 @@ import { useDashboardData } from './hooks/useDashboardData'
 import { useIsMobileViewport } from './hooks/useIsMobileViewport'
 import { useNow } from './hooks/useNow'
 import { useThemeEffect } from './hooks/useThemeEffect'
+import { PAGE_CARD_IDS } from './store/defaultLayouts'
 import { useLayoutStore } from './store/useLayoutStore'
 import { useTodoStore } from './store/useTodoStore'
 import { getBeijingDailyCycleStartMs } from './utils/time'
@@ -80,13 +81,14 @@ export default function App() {
   const nowMs = useNow(1000)
   const dashboard = useDashboardData(nowMs)
   const isMobile = useIsMobileViewport()
+  const activePage = useLayoutStore((s) => s.activePage)
   const isEditMode = useLayoutStore((s) => s.isEditMode)
   const isSettingsOpen = useLayoutStore((s) => s.isSettingsOpen)
   const showLeftToc = useLayoutStore((s) => s.showLeftToc)
   const [hasOpenedSettings, setHasOpenedSettings] = useState<boolean>(false)
   const [hasEnteredEditMode, setHasEnteredEditMode] = useState<boolean>(false)
   const hasVisibleCards = useLayoutStore((s) =>
-    Object.values(s.cardVisibility).some(Boolean),
+    PAGE_CARD_IDS[activePage].some((id) => s.cardVisibility[id]),
   )
   const syncResetCycles = useTodoStore((s) => s.syncResetCycles)
   const shredderDockRef = useRef<ShredderDockHandle | null>(null)

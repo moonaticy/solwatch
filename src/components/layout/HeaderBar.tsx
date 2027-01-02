@@ -18,14 +18,28 @@ import { StatusMark, type StatusMarkState } from '../ui/StatusMark'
 import { isAlertSilencedByDnd } from '../../services/alertEngine'
 import { useDataSourceHealth } from '../../hooks/useDataSourceHealth'
 import { transitionThemeMode } from '../../hooks/useThemeEffect'
-import { CARD_IDS } from '../../store/defaultLayouts'
+import {
+  CARD_IDS,
+  DASHBOARD_PAGES,
+  type DashboardPageId,
+} from '../../store/defaultLayouts'
 import { countActiveAlertEntries, useAlertStore } from '../../store/useAlertStore'
 import { useLayoutStore } from '../../store/useLayoutStore'
 import { formatBeijingClock, formatBeijingShortDateTime } from '../../utils/time'
 import { ThemeEclipseIcon } from '../icons/ThemeEclipseIcon'
 import { FlipSwitch } from '../ui/FlipSwitch'
+import {
+  RubberSegment,
+  type RubberSegmentItem,
+} from '../ui/RubberSegment'
 import { HotUpdateBanner } from './HotUpdateBanner'
 import { BetaVersionBadge } from '../ui/RoadmapModal'
+
+const PAGE_SEGMENT_ITEMS: readonly RubberSegmentItem<DashboardPageId>[] =
+  DASHBOARD_PAGES.map((p) => ({
+    value: p.id,
+    label: p.label,
+  }))
 
 export interface HeaderBarProps {
   nowMs: number
@@ -102,6 +116,8 @@ export function HeaderBar({
     return () => mq.removeEventListener('change', handleChange)
   }, [])
 
+  const activePage = useLayoutStore((s) => s.activePage)
+  const setActivePage = useLayoutStore((s) => s.setActivePage)
   const isEditMode = useLayoutStore((s) => s.isEditMode)
   const toggleEditMode = useLayoutStore((s) => s.toggleEditMode)
   const setEditMode = useLayoutStore((s) => s.setEditMode)
@@ -110,7 +126,20 @@ export function HeaderBar({
   const isSettingsOpen = useLayoutStore((s) => s.isSettingsOpen)
   const setSettingsOpen = useLayoutStore((s) => s.setSettingsOpen)
   const cardVisibility = useLayoutStore((s) => s.cardVisibility)
-  const resetLayoutToDefault = useLayoutStore((s) => s.resetLayoutToDefault)
+  const resetPageLayoutToDefault = useLayoutStore(
+    (s) => s.resetPageLayoutToDefault,
+  )
+
+  const activePageLabel =
+    DASHBOARD_PAGES.find((p) => p.id === activePage)?.label ?? '实时信息'
+
+  const handlePageChange = (nextPage: DashboardPageId) => {
+    if (nextPage === activePage) return
+    setActivePage(nextPage)
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'auto' })
+    }
+  }
 
   const quietConfig = useAlertStore((s) => s.quietConfig)
   const toggleDndEnabled = useAlertStore((s) => s.toggleDndEnabled)
@@ -179,71 +208,91 @@ export function HeaderBar({
         <div
           aria-hidden={effectiveEditMode}
           inert={effectiveEditMode ? true : undefined}
-          className={`flex flex-wrap items-center justify-between gap-2.5 transition-[opacity,transform] duration-200 ease-out sm:gap-3 motion-reduce:transition-none ${
+          className={`flex flex-wrap items-center justify-between gap-2 transition-[opacity,transform] duration-200 ease-out sm:gap-2.5 lg:flex-nowrap motion-reduce:transition-none ${
             effectiveEditMode
               ? 'pointer-events-none -translate-y-1 opacity-0'
               : 'translate-y-0 opacity-100'
           }`}
         >
           {/* 左侧品牌标题（Solwatch - 观星台 星轨日蚀几何徽标） */}
-          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-item)] bg-[var(--bg-panel)] text-[var(--accent)] ring-1 ring-[var(--border-subtle)] sm:h-10 sm:w-10">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-              className="h-5 w-5 sm:h-[22px] sm:w-[22px]"
-            >
-              <ellipse
-                cx="12"
-                cy="12"
-                rx="9.25"
-                ry="4.25"
-                transform="rotate(-28 12 12)"
-                stroke="currentColor"
-                strokeOpacity="0.48"
-                strokeWidth="1.75"
-              />
-              <circle
-                cx="12"
-                cy="12"
-                r="4.25"
-                stroke="currentColor"
-                strokeWidth="1.75"
-              />
-              <circle cx="12" cy="12" r="1.35" fill="currentColor" />
-              <circle cx="18.6" cy="8.45" r="1.45" fill="currentColor" />
-            </svg>
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <h1 className="truncate text-[17px] font-bold leading-tight tracking-[-0.015em] text-[var(--text-primary)] sm:text-[18px]">
-                Solwatch - 观星台
-              </h1>
-              <BetaVersionBadge disabled={effectiveEditMode} />
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-item)] bg-[var(--bg-panel)] text-[var(--accent)] ring-1 ring-[var(--border-subtle)] sm:h-10 sm:w-10">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+                className="h-5 w-5 sm:h-[22px] sm:w-[22px]"
+              >
+                <ellipse
+                  cx="12"
+                  cy="12"
+                  rx="9.25"
+                  ry="4.25"
+                  transform="rotate(-28 12 12)"
+                  stroke="currentColor"
+                  strokeOpacity="0.48"
+                  strokeWidth="1.75"
+                />
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="4.25"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                />
+                <circle cx="12" cy="12" r="1.35" fill="currentColor" />
+                <circle cx="18.6" cy="8.45" r="1.45" fill="currentColor" />
+              </svg>
             </div>
-            <p
-              title="个性化warframe工具箱（信息查看提醒初版）"
-              className="wf-meta mt-0.5 truncate text-[var(--text-secondary)]"
-            >
-              个性化warframe工具箱（信息查看提醒初版）
-            </p>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <h1 className="truncate text-[17px] font-bold leading-tight tracking-[-0.015em] text-[var(--text-primary)] sm:text-[18px]">
+                  Solwatch - 观星台
+                </h1>
+                <BetaVersionBadge disabled={effectiveEditMode} />
+              </div>
+              <p
+                title="个性化warframe工具箱（信息查看提醒初版）"
+                className="wf-meta mt-0.5 truncate text-[var(--text-secondary)]"
+              >
+                个性化warframe工具箱（信息查看提醒初版）
+              </p>
+            </div>
           </div>
-        </div>
 
-        {/* 右侧时间与操作区（北京时间与刷新退回轻盈无框/幽灵态，打破 6 胶囊同权排队感） */}
-        <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:gap-2">
-          {/* 实时北京时间显示（轻盈无框态） */}
-          <div
-            className="wf-body inline-flex h-8 items-center gap-1.5 px-1.5 text-[var(--text-secondary)] tabular-nums sm:px-2"
-            title="所有重置时间与具体时刻均按北京时间（UTC+8）换算"
+          {/* 顶栏双页分段切换器（实时信息 / 长期信息） */}
+          <nav
+            aria-label="页面分类切换"
+            className="order-3 w-full sm:order-none sm:w-auto sm:shrink-0"
           >
-            <Clock className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-            <span className="hidden sm:inline">北京时间</span>
-            <span className="font-semibold text-[var(--text-primary)]">
-              {formatBeijingClock(nowMs)}
-            </span>
-          </div>
+            <RubberSegment<DashboardPageId>
+              items={PAGE_SEGMENT_ITEMS}
+              value={activePage}
+              onChange={handlePageChange}
+              asTabs
+              fullWidth={isMobile}
+              equalSlots
+              radius={999}
+              inset={3}
+              size="sm"
+              aria-label="信息页面切换"
+              className="[--rs-h:32px]"
+            />
+          </nav>
+
+          {/* 右侧时间与操作区（北京时间与刷新退回轻盈无框/幽灵态，打破胶囊同权排队感） */}
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:flex-nowrap sm:gap-1.5 lg:gap-2">
+            {/* 实时北京时间显示（轻盈无框态；1280px 及以上完整显示「北京时间」，中窄屏自动精简前缀防挤压） */}
+            <div
+              className="wf-body inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap px-1 text-[var(--text-secondary)] tabular-nums sm:px-1.5"
+              title="所有重置时间与具体时刻均按北京时间（UTC+8）换算"
+            >
+              <Clock className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+              <span className="hidden xl:inline">北京时间</span>
+              <span className="font-semibold text-[var(--text-primary)]">
+                {formatBeijingClock(nowMs)}
+              </span>
+            </div>
 
           {/* 立即刷新（M12.5 StatusMark 三态单 SVG 形变，锁定最小宽度零横向晃动） */}
           <button
@@ -332,7 +381,7 @@ export function HeaderBar({
                     active={hoveredBtn === 'edit'}
                     className="text-[var(--text-secondary)]"
                   />
-                  <span>编辑布局</span>
+                  <span>布局</span>
                 </>
               )}
             </button>
@@ -483,6 +532,9 @@ export function HeaderBar({
                   <span className="shrink-0 whitespace-nowrap text-[16px] font-bold leading-tight tracking-[-0.015em] text-[var(--accent-text)] sm:text-[17px]">
                     布局编辑模式
                   </span>
+                  <span className="wf-badge bg-[var(--bg-panel)] text-[var(--text-primary)]">
+                    {activePageLabel}
+                  </span>
                   <span className="wf-badge hidden bg-[var(--accent-soft)] text-[var(--accent-text)] md:inline-flex">
                     {rowAlignMode ? '同行对齐' : '自由拼图'}
                   </span>
@@ -515,17 +567,17 @@ export function HeaderBar({
                 />
               </div>
               <HoldButton
-                onConfirm={resetLayoutToDefault}
+                onConfirm={() => resetPageLayoutToDefault(activePage)}
                 holdDurationMs={650}
                 tone="danger"
-                title="长按以恢复默认布局（防误触）"
-                ariaLabel="长按恢复默认布局"
+                title={`长按以恢复「${activePageLabel}」默认布局（防误触）`}
+                ariaLabel={`长按恢复${activePageLabel}默认布局`}
                 className="wf-body inline-flex h-8 shrink-0 cursor-pointer items-center rounded-full border border-[var(--border-strong)] bg-[var(--bg-card)] px-3 font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--status-danger-border)] hover:text-[var(--status-danger-text)]"
               >
                 {({ isHolding }) => (
                   <>
                     <RotateCcw className="h-3 w-3 shrink-0" />
-                    <span>{isHolding ? '继续按住...' : '长按恢复默认'}</span>
+                    <span>{isHolding ? '继续按住...' : '长按恢复本页默认'}</span>
                   </>
                 )}
               </HoldButton>

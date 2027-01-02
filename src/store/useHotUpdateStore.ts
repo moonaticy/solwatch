@@ -7,6 +7,7 @@ export interface UpdateManifest {
   minShellVersion: string
   latestShellVersion?: string | null
   shellDownloadUrl?: string | null
+  shellReleaseUrl?: string | null
   bundleUrl: string
   sha256: string
   publishedAt: string
@@ -17,6 +18,7 @@ export interface UpdateStatusSnapshot {
   shellUpdateAvailable: boolean
   latestShellVersion: string | null
   shellDownloadUrl: string | null
+  shellReleaseUrl?: string | null
   activeVersion: string | null
   pendingVersion: string | null
   pendingPublishedAt: string | null
@@ -39,6 +41,7 @@ interface CheckHotUpdateResult {
   shellUpdateAvailable: boolean
   latestShellVersion: string | null
   shellDownloadUrl: string | null
+  shellReleaseUrl?: string | null
   currentShellVersion: string
   activeVersion: string | null
   pendingVersion: string | null
@@ -68,6 +71,7 @@ interface HotUpdateState {
   shellUpdateAvailable: boolean
   latestShellVersion: string | null
   shellDownloadUrl: string | null
+  shellReleaseUrl: string | null
   activeVersion: string | null
   pendingVersion: string | null
   pendingPublishedAt: string | null
@@ -84,8 +88,45 @@ interface HotUpdateState {
   checkAndStageUpdate: (options?: { silent?: boolean }) => Promise<void>
   applyPendingAndReload: () => Promise<void>
   openShellDownloadUrl: () => Promise<void>
+  openShellReleaseUrl: () => Promise<void>
   dismissBanner: () => void
   dismissShellBanner: () => void
+}
+
+const DEFAULT_RELEASES_REPO = 'moonaticy/solwatch'
+
+function resolveShellReleaseNotesUrl(
+  explicitUrl: string | null | undefined,
+  downloadUrl: string | null | undefined,
+  latestShellVersion: string | null | undefined,
+): string | null {
+  const trimmedExplicit = explicitUrl?.trim()
+  if (trimmedExplicit && trimmedExplicit.startsWith('https://')) {
+    return trimmedExplicit
+  }
+
+  const trimmedDownload = downloadUrl?.trim() ?? ''
+  if (trimmedDownload.startsWith('https://')) {
+    const dlMatch = trimmedDownload.match(
+      /^https:\/\/github\.com\/([^/]+\/[^/]+)\/releases\/download\/([^/?#]+)\//i,
+    )
+    if (dlMatch?.[1] && dlMatch[2]) {
+      return `https://github.com/${dlMatch[1]}/releases/tag/${dlMatch[2]}`
+    }
+    const tagMatch = trimmedDownload.match(
+      /^https:\/\/github\.com\/([^/]+\/[^/]+)\/releases\/(tag\/[^/?#]+|latest)/i,
+    )
+    if (tagMatch?.[0]) {
+      return tagMatch[0]
+    }
+  }
+
+  const ver = latestShellVersion?.trim().replace(/^[vV]/, '')
+  if (ver) {
+    return `https://github.com/${DEFAULT_RELEASES_REPO}/releases/tag/v${ver}`
+  }
+
+  return `https://github.com/${DEFAULT_RELEASES_REPO}/releases/latest`
 }
 
 function formatErrorMessage(err: unknown): string {
@@ -99,6 +140,7 @@ export const useHotUpdateStore = create<HotUpdateState>((set, get) => ({
   shellUpdateAvailable: false,
   latestShellVersion: null,
   shellDownloadUrl: null,
+  shellReleaseUrl: null,
   activeVersion: null,
   pendingVersion: null,
   pendingPublishedAt: null,
@@ -116,6 +158,14 @@ export const useHotUpdateStore = create<HotUpdateState>((set, get) => ({
       shellUpdateAvailable: snapshot.shellUpdateAvailable,
       latestShellVersion: snapshot.latestShellVersion,
       shellDownloadUrl: snapshot.shellDownloadUrl,
+      shellReleaseUrl:
+        snapshot.shellReleaseUrl ??
+        prev.shellReleaseUrl ??
+        resolveShellReleaseNotesUrl(
+          null,
+          snapshot.shellDownloadUrl,
+          snapshot.latestShellVersion,
+        ),
       shellBannerDismissed:
         snapshot.shellUpdateAvailable &&
         snapshot.latestShellVersion !== prev.latestShellVersion
@@ -176,6 +226,11 @@ export const useHotUpdateStore = create<HotUpdateState>((set, get) => ({
         shellUpdateAvailable: checkRes.shellUpdateAvailable,
         latestShellVersion: checkRes.latestShellVersion,
         shellDownloadUrl: checkRes.shellDownloadUrl,
+        shellReleaseUrl: resolveShellReleaseNotesUrl(
+          checkRes.shellReleaseUrl ?? checkRes.manifest?.shellReleaseUrl,
+          checkRes.shellDownloadUrl,
+          checkRes.latestShellVersion,
+        ),
         shellBannerDismissed:
           checkRes.shellUpdateAvailable &&
           (!silent ||
@@ -280,6 +335,31 @@ export const useHotUpdateStore = create<HotUpdateState>((set, get) => ({
       set({
         phase: 'error',
         statusMessage: '下载地址无效，请稍后重试',
+      })
+      return
+    }
+    try {
+      await invokeTauriCommand<void>('open_external_url', { url })
+    } catch (err) {
+      set({
+        phase: 'error',
+        statusMessage: formatErrorMessage(err),
+      })
+    }
+  },
+
+  openShellReleaseUrl: async () => {
+    if (!isTauriDesktop()) return
+    const { shellReleaseUrl, shellDownloadUrl, latestShellVersion } = get()
+    const url = resolveShellReleaseNotesUrl(
+      shellReleaseUrl,
+      shellDownloadUrl,
+      latestShellVersion,
+    )
+    if (!url || !url.startsWith('https://')) {
+      set({
+        phase: 'error',
+        statusMessage: '更新说明链接无效，请稍后重试',
       })
       return
     }

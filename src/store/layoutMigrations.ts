@@ -17,6 +17,7 @@ import {
   GRID_MAX_Y,
   GRID_V31_TO_V32_SCALE,
   LAYOUT_SCHEMA_VERSION,
+  buildBuiltInScenePresetLayouts,
   cloneDefaultLayouts,
   sanitizeAllLayouts,
   sanitizeSingleLayoutItem,
@@ -1914,7 +1915,20 @@ export function migrateLayoutsV31ToV32(
 }
 
 /**
- * 执行 v12..v31 → v32 全量链式布局迁移（严禁跳级，确保任意历史版本存档无损升级）
+ * v32 -> v33 无损迁移（单页 13 卡 → 实时信息 / 长期信息 双页独立布局）：
+ * - 按新双页推荐布局为两页分别建立从 y = 0 起算的独立坐标；
+ * - 自动保留动态高度卡片（虚空商人、科研、无尽回廊）当前的展开/收缩高度，避免自动收缩态发生跳变；
+ * - 100% 保留用户卡片显隐、主题配色、提醒规则、赏金筛选与图鉴进度（在 store 层保持原值）。
+ */
+export function migrateLayoutsV32ToV33(
+  rawLayouts: unknown,
+): AllBreakpointLayouts {
+  const sanitizedPrev = sanitizeAllLayouts(rawLayouts)
+  return buildBuiltInScenePresetLayouts('default', sanitizedPrev)
+}
+
+/**
+ * 执行 v12..v32 → v33 全量链式布局迁移（严禁跳级，确保任意历史版本存档无损升级）
  */
 export function migrateLayoutsChainToLatest(
   rawLayouts: unknown,
@@ -1952,6 +1966,9 @@ export function migrateLayoutsChainToLatest(
   }
   if (sourceVersion <= 31) {
     current = migrateLayoutsV31ToV32(current)
+  }
+  if (sourceVersion <= 32) {
+    current = migrateLayoutsV32ToV33(current)
   }
   return current as AllBreakpointLayouts
 }

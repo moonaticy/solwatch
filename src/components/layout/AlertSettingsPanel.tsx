@@ -322,7 +322,7 @@ function CategoryBadge({ category }: { category: AlertRule['category'] }) {
     return (
       <span className={badgeClass}>
         <Swords className="h-3 w-3" />
-        武器轮换
+        武器兑换
       </span>
     )
   }

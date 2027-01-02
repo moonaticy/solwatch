@@ -11,6 +11,7 @@ function parseArgs(argv) {
     minShell: '',
     latestShell: '',
     shellDownloadUrl: '',
+    shellReleaseUrl: '',
   }
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i]
@@ -24,6 +25,8 @@ function parseArgs(argv) {
       args.latestShell = argv[++i]
     } else if (token === '--shell-download-url' && argv[i + 1]) {
       args.shellDownloadUrl = argv[++i]
+    } else if (token === '--shell-release-url' && argv[i + 1]) {
+      args.shellReleaseUrl = argv[++i]
     }
   }
   return args
@@ -142,16 +145,26 @@ async function resolveLatestShellRelease(args, fallbackShellVersion) {
     process.env.SOLWATCH_SHELL_DOWNLOAD_URL ||
     ''
   ).trim()
+  const overrideReleaseUrl = (
+    args.shellReleaseUrl ||
+    process.env.SOLWATCH_SHELL_RELEASE_URL ||
+    ''
+  ).trim()
+
+  const repo = resolveGitHubRepository()
 
   if (overrideVer) {
+    const normalizedVer =
+      normalizeVersionTag(overrideVer) || fallbackShellVersion
     return {
-      latestShellVersion:
-        normalizeVersionTag(overrideVer) || fallbackShellVersion,
+      latestShellVersion: normalizedVer,
       shellDownloadUrl: overrideUrl.startsWith('https://') ? overrideUrl : '',
+      shellReleaseUrl: overrideReleaseUrl.startsWith('https://')
+        ? overrideReleaseUrl
+        : `https://github.com/${repo}/releases/tag/v${normalizedVer}`,
     }
   }
 
-  const repo = resolveGitHubRepository()
   const apiUrl = `https://api.github.com/repos/${repo}/releases/latest`
   const token = (process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '').trim()
   const headers = {
@@ -179,6 +192,7 @@ async function resolveLatestShellRelease(args, fallbackShellVersion) {
       return {
         latestShellVersion: fallbackShellVersion,
         shellDownloadUrl: '',
+        shellReleaseUrl: '',
       }
     }
 
@@ -189,11 +203,19 @@ async function resolveLatestShellRelease(args, fallbackShellVersion) {
       return {
         latestShellVersion: fallbackShellVersion,
         shellDownloadUrl: '',
+        shellReleaseUrl: '',
       }
     }
 
     const release = await response.json()
     const tagVersion = normalizeVersionTag(release?.tag_name ?? '')
+    const releaseHtmlUrl =
+      typeof release?.html_url === 'string' &&
+      release.html_url.startsWith('https://')
+        ? release.html_url
+        : tagVersion
+          ? `https://github.com/${repo}/releases/tag/v${tagVersion}`
+          : ''
     const assets = Array.isArray(release?.assets) ? release.assets : []
     const exeAsset = assets.find(
       (asset) =>
@@ -210,6 +232,7 @@ async function resolveLatestShellRelease(args, fallbackShellVersion) {
       return {
         latestShellVersion: tagVersion,
         shellDownloadUrl: exeAsset.browser_download_url,
+        shellReleaseUrl: releaseHtmlUrl,
       }
     }
 
@@ -219,6 +242,7 @@ async function resolveLatestShellRelease(args, fallbackShellVersion) {
     return {
       latestShellVersion: tagVersion || fallbackShellVersion,
       shellDownloadUrl: '',
+      shellReleaseUrl: releaseHtmlUrl,
     }
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err)
@@ -228,6 +252,7 @@ async function resolveLatestShellRelease(args, fallbackShellVersion) {
     return {
       latestShellVersion: fallbackShellVersion,
       shellDownloadUrl: '',
+      shellReleaseUrl: '',
     }
   } finally {
     clearTimeout(timeoutId)
@@ -375,7 +400,7 @@ async function main() {
   const publishedAt = `${bj.year}-${bj.month}-${bj.day}T${bj.hour}:${bj.minute}:${bj.second}+08:00`
   const currentShellVersion = readTauriShellVersion()
   const minShellVersion = resolveMinShellVersion(minShell)
-  const { latestShellVersion, shellDownloadUrl } =
+  const { latestShellVersion, shellDownloadUrl, shellReleaseUrl } =
     await resolveLatestShellRelease(args, currentShellVersion)
 
   const manifest = {
@@ -383,6 +408,7 @@ async function main() {
     minShellVersion,
     latestShellVersion,
     shellDownloadUrl,
+    ...(shellReleaseUrl ? { shellReleaseUrl } : {}),
     bundleUrl: 'bundle.zip',
     sha256,
     publishedAt,

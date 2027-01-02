@@ -17,7 +17,6 @@ import { Eye, SlidersHorizontal } from 'lucide-react'
 import type { DashboardDataState } from '../../hooks/useDashboardData'
 import {
   ARCHIMEDEA_COLLAPSED_MIN_H,
-  CARD_IDS,
   CIRCUIT_COLLAPSED_MIN_H,
   COLLAPSED_STRIP_MAX_H,
   DEFAULT_ARCHIMEDEA_CONFIG,
@@ -29,6 +28,7 @@ import {
   GRID_COLS,
   GRID_MARGIN,
   GRID_ROW_HEIGHT,
+  PAGE_CARD_IDS,
   VOID_TRADER_AWAY_MIN_H,
   computeGridPixelHeight,
   groupCardsIntoRows,
@@ -181,6 +181,7 @@ export function DashboardGrid({
   const activeRowResizeRef = useRef<ActiveRowResizeSession | null>(null)
   const browseMeasuredHRef = useRef<Partial<Record<CardId, number>>>({})
 
+  const activePage = useLayoutStore((s) => s.activePage)
   const layouts = useLayoutStore((s) => s.layouts)
   const cardVisibility = useLayoutStore((s) => s.cardVisibility)
   const isEditMode = useLayoutStore((s) => s.isEditMode)
@@ -226,9 +227,11 @@ export function DashboardGrid({
   const activeBpRef = useRef<GridBreakpoint>(inferredBreakpoint)
   activeBpRef.current = inferredBreakpoint
 
+  const pageCardIds = PAGE_CARD_IDS[activePage]
+
   const visibleCardIds = useMemo(
-    () => CARD_IDS.filter((id) => cardVisibility[id]),
-    [cardVisibility],
+    () => pageCardIds.filter((id) => cardVisibility[id]),
+    [pageCardIds, cardVisibility],
   )
 
   // 窄屏（<768px）单列流式布局时，按桌面卡片从上到下、从左到右顺序展示
@@ -352,10 +355,11 @@ export function DashboardGrid({
     }
   }, [effectiveEditMode, shredderDockRef])
 
-  // 布局重置或切换场景时清掉旧的浏览态行高快照
+  // 布局重置、切换页面或切换场景时清掉旧的浏览态行高快照
   useEffect(() => {
     browseMeasuredHRef.current = {}
-  }, [layoutResetRevision])
+    setLiveResize(null)
+  }, [layoutResetRevision, activePage])
 
   // 拖拽主网格卡片期间实时追踪指针与拖动卡片右缘，用于竖向碎纸线命中检测
   useEffect(() => {
@@ -821,7 +825,7 @@ export function DashboardGrid({
             <Eye className="h-6 w-6" />
           </div>
           <h2 className="wf-title-card mt-4 text-[var(--text-primary)]">
-            当前已隐藏全部 {CARD_IDS.length} 张信息卡片
+            当前页面已隐藏全部 {pageCardIds.length} 张信息卡片
           </h2>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
             <button
@@ -834,10 +838,10 @@ export function DashboardGrid({
             </button>
             <button
               type="button"
-              onClick={showAllCards}
+              onClick={() => showAllCards(activePage)}
               className="wf-body inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--accent-solid)] px-4 py-2 font-semibold text-[var(--accent-on-solid)] transition hover:bg-[var(--accent-solid-hover)]"
             >
-              恢复显示全部卡片
+              恢复显示本页卡片
             </button>
           </div>
         </div>
@@ -1057,7 +1061,7 @@ export function DashboardGrid({
             } ${effectiveEditMode && rowAlignMode ? 'wf-grid-row-align' : ''}`}
           >
             <Responsive
-              key={`wf-grid-${layoutResetRevision}`}
+              key={`wf-grid-${activePage}-${layoutResetRevision}`}
               width={containerWidth}
               layouts={responsiveLayouts}
               breakpoints={GRID_BREAKPOINTS}

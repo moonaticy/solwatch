@@ -28,6 +28,7 @@ import {
   migrateLayoutsV29ToV30,
   migrateLayoutsV30ToV31,
   migrateLayoutsV31ToV32,
+  migrateLayoutsV32ToV33,
   scaleLegacy6ColTo12Col,
 } from './layoutMigrations'
 
@@ -46,6 +47,7 @@ export {
   migrateLayoutsV29ToV30,
   migrateLayoutsV30ToV31,
   migrateLayoutsV31ToV32,
+  migrateLayoutsV32ToV33,
 }
 import type { FissureCategory, OpenWorldId } from '../services/parsers/types'
 import {
@@ -102,6 +104,7 @@ import {
   MAX_ARBITRATION_UPCOMING_COUNT,
   MAX_CUSTOM_SCENE_PRESETS,
   OPEN_WORLD_META_LIST,
+  PAGE_CARD_IDS,
   VOID_TRADER_ACTIVE_MAX_H,
   VOID_TRADER_ACTIVE_MIN_H,
   VOID_TRADER_AWAY_MAX_H,
@@ -114,8 +117,10 @@ import {
   createDefaultFornaxBountySubFilter,
   createDefaultFornaxBountySubFilters,
   createDefaultPlainBountySubFilters,
+  getCardPage,
   isBuiltInScenePresetId,
   isCardId,
+  isDashboardPageId,
   resolveAllVisibleLayouts,
   resolveRestoredCardLayout,
   sanitizeAllLayouts,
@@ -139,6 +144,7 @@ import {
   type CardId,
   type CircuitConfig,
   type CircuitTrackMode,
+  type DashboardPageId,
   type FissureFilterPrefs,
   type FornaxBountiesConfig,
   type FornaxBountySubFilter,
@@ -170,6 +176,7 @@ export interface IncomingLayoutSlice {
 
 interface PersistedLayoutSlice {
   layoutSchemaVersion: number
+  activePage: DashboardPageId
   themeMode: ThemeMode
   activePaletteId: string
   customPalettes: CustomPalette[]
@@ -237,6 +244,7 @@ export interface LayoutStoreState extends PersistedLayoutSlice {
   /** 配色编辑器实时预览草稿（非持久化瞬态，取消或关闭抽屉时自动清空回滚） */
   draftPaletteSeeds: PaletteSeeds | null
 
+  setActivePage: (page: DashboardPageId) => void
   setThemeMode: (mode: ThemeMode) => void
   cycleThemeMode: () => void
   setActivePaletteId: (paletteId: string) => void
@@ -285,7 +293,7 @@ export interface LayoutStoreState extends PersistedLayoutSlice {
 
   setCardVisible: (cardId: CardId, visible: boolean) => void
   toggleCardVisible: (cardId: CardId) => void
-  showAllCards: () => void
+  showAllCards: (page?: DashboardPageId) => void
 
   setOpenWorldVisible: (worldId: OpenWorldId, visible: boolean) => void
   toggleOpenWorldVisible: (worldId: OpenWorldId) => void
@@ -407,8 +415,14 @@ export interface LayoutStoreState extends PersistedLayoutSlice {
     mode?: 'merge' | 'replace',
   ) => ThemeOnlySlice
 
+  /** 仅重置当前页面（实时信息或长期信息）的卡片坐标、定高与显隐 */
+  resetPageLayoutToDefault: (page: DashboardPageId) => void
   /** 一键将所有卡片坐标、尺寸和显隐重置为初始推荐布局 */
   resetLayoutToDefault: () => void
+}
+
+function sanitizeDashboardPageId(raw: unknown): DashboardPageId {
+  return isDashboardPageId(raw) ? raw : 'realtime'
 }
 
 function isValidFissureTab(val: unknown): val is FissureCategory {
@@ -507,43 +521,56 @@ function sanitizeScenePresets(
 
     const migratedPresetLayouts =
       sourceVersion < 29
-        ? migrateLayoutsV31ToV32(
-            migrateLayoutsV30ToV31(
-              migrateLayoutsV29ToV30(
-                scaleLegacy6ColTo12Col(
-                  migrateLayoutsV27ToV28(
-                    migrateLayoutsV26ToV27(
-                      migrateLayoutsV25ToV26(rec.layouts, rec.layouts),
+        ? migrateLayoutsV32ToV33(
+            migrateLayoutsV31ToV32(
+              migrateLayoutsV30ToV31(
+                migrateLayoutsV29ToV30(
+                  scaleLegacy6ColTo12Col(
+                    migrateLayoutsV27ToV28(
+                      migrateLayoutsV26ToV27(
+                        migrateLayoutsV25ToV26(rec.layouts, rec.layouts),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              rec.layouts,
-              presetVisibility,
-            ),
-          )
-        : sourceVersion < 30
-          ? migrateLayoutsV31ToV32(
-              migrateLayoutsV30ToV31(
-                migrateLayoutsV29ToV30(rec.layouts),
                 rec.layouts,
                 presetVisibility,
               ),
+            ),
+          )
+        : sourceVersion < 30
+          ? migrateLayoutsV32ToV33(
+              migrateLayoutsV31ToV32(
+                migrateLayoutsV30ToV31(
+                  migrateLayoutsV29ToV30(rec.layouts),
+                  rec.layouts,
+                  presetVisibility,
+                ),
+              ),
             )
           : sourceVersion < 31
-            ? migrateLayoutsV31ToV32(
-                migrateLayoutsV30ToV31(rec.layouts, rec.layouts, presetVisibility),
+            ? migrateLayoutsV32ToV33(
+                migrateLayoutsV31ToV32(
+                  migrateLayoutsV30ToV31(
+                    rec.layouts,
+                    rec.layouts,
+                    presetVisibility,
+                  ),
+                ),
               )
             : sourceVersion < 32
-              ? migrateLayoutsV31ToV32(rec.layouts)
-              : sanitizeAllLayouts(rec.layouts)
+              ? migrateLayoutsV32ToV33(migrateLayoutsV31ToV32(rec.layouts))
+              : sourceVersion < 33
+                ? migrateLayoutsV32ToV33(rec.layouts)
+                : sanitizeAllLayouts(rec.layouts)
 
     result.push({
       id: rawId,
       name,
       layouts: migratedPresetLayouts,
       hiddenCards,
-      rowAlignPinnedH: sanitizeRowAlignPinnedH(rec.rowAlignPinnedH),
+      rowAlignPinnedH:
+        sourceVersion < 33 ? {} : sanitizeRowAlignPinnedH(rec.rowAlignPinnedH),
       updatedAtMs,
     })
   }
@@ -1400,6 +1427,7 @@ export function migrateLayoutSliceToLatest(
 
   return {
     layoutSchemaVersion: LAYOUT_SCHEMA_VERSION,
+    activePage: sanitizeDashboardPageId(raw.activePage),
     hideCardEditButtons,
     showLeftToc:
       typeof raw.showLeftToc === 'boolean' ? raw.showLeftToc : true,
@@ -1409,7 +1437,8 @@ export function migrateLayoutSliceToLatest(
       typeof raw.directOfficialSource === 'boolean'
         ? raw.directOfficialSource
         : false,
-    rowAlignPinnedH: sanitizeRowAlignPinnedH(raw.rowAlignPinnedH),
+    rowAlignPinnedH:
+      sourceVersion < 33 ? {} : sanitizeRowAlignPinnedH(raw.rowAlignPinnedH),
     layouts: migratedLayouts,
     cardVisibility,
     openWorldVisibility: sanitizeOpenWorldVisibility(raw.openWorldVisibility),
@@ -1629,6 +1658,7 @@ export const useLayoutStore = create<LayoutStoreState>()(
   persist(
     (set) => ({
       layoutSchemaVersion: LAYOUT_SCHEMA_VERSION,
+      activePage: 'realtime',
       themeMode: 'light',
       activePaletteId: DEFAULT_PALETTE_ID,
       customPalettes: [],
@@ -1671,6 +1701,8 @@ export const useLayoutStore = create<LayoutStoreState>()(
       layoutResetRevision: 0,
       draftPaletteSeeds: null,
 
+      setActivePage: (page) =>
+        set({ activePage: sanitizeDashboardPageId(page) }),
       setThemeMode: (mode) => set({ themeMode: sanitizeThemeMode(mode) }),
       cycleThemeMode: () =>
         set((state) => ({
@@ -1846,11 +1878,11 @@ export const useLayoutStore = create<LayoutStoreState>()(
             }
           }
 
-          // 若还原宽度后与同行其他卡片发生横向重叠，将重叠的兄弟温和下推避碰
+          // 若还原宽度后与同页同行其他卡片发生横向重叠，将重叠的兄弟温和下推避碰
           const updatedAnchor = nextBpMap[cardId]
-          const visibleOthers = CARD_IDS.filter(
-            (id) => id !== cardId && state.cardVisibility[id],
-          )
+          const pageIds = PAGE_CARD_IDS[getCardPage(cardId)]
+          const visibleOthers = pageIds
+            .filter((id) => id !== cardId && state.cardVisibility[id])
             .map((id) => ({ ...nextBpMap[id] }))
             .sort((a, b) => (a.y !== b.y ? a.y - b.y : a.x - b.x))
 
@@ -1924,12 +1956,28 @@ export const useLayoutStore = create<LayoutStoreState>()(
             )
           })
 
-          const pinnedPatch =
-            nextRowAlignPinnedH !== undefined
-              ? {
-                  rowAlignPinnedH: sanitizeRowAlignPinnedH(nextRowAlignPinnedH),
+          let pinnedPatch: { rowAlignPinnedH?: Partial<Record<CardId, number>> } =
+            {}
+          if (nextRowAlignPinnedH !== undefined) {
+            const incomingPage =
+              visibleItems.find((it) => isCardId(it.i))?.i ?? null
+            const targetPage: DashboardPageId =
+              incomingPage && isCardId(incomingPage)
+                ? getCardPage(incomingPage)
+                : state.activePage
+            const sanitizedIncoming = sanitizeRowAlignPinnedH(nextRowAlignPinnedH)
+            const mergedPinned: Partial<Record<CardId, number>> = {}
+            CARD_IDS.forEach((id) => {
+              if (getCardPage(id) === targetPage) {
+                if (typeof sanitizedIncoming[id] === 'number') {
+                  mergedPinned[id] = sanitizedIncoming[id]
                 }
-              : {}
+              } else if (typeof state.rowAlignPinnedH[id] === 'number') {
+                mergedPinned[id] = state.rowAlignPinnedH[id]
+              }
+            })
+            pinnedPatch = { rowAlignPinnedH: mergedPinned }
+          }
 
           // lg 与 md 同为桌面 12 列体系，拖拽或缩放后保持双向同步，避免窗口微调时布局跳变
           if (breakpoint === 'lg' || breakpoint === 'md') {
@@ -1998,11 +2046,23 @@ export const useLayoutStore = create<LayoutStoreState>()(
           }
         }),
 
-      showAllCards: () =>
-        set((state) => ({
-          cardVisibility: { ...DEFAULT_CARD_VISIBILITY },
-          layouts: resolveAllVisibleLayouts(state.layouts),
-        })),
+      showAllCards: (page) =>
+        set((state) => {
+          if (!page) {
+            return {
+              cardVisibility: { ...DEFAULT_CARD_VISIBILITY },
+              layouts: resolveAllVisibleLayouts(state.layouts),
+            }
+          }
+          const nextVisibility = { ...state.cardVisibility }
+          PAGE_CARD_IDS[page].forEach((id) => {
+            nextVisibility[id] = true
+          })
+          return {
+            cardVisibility: nextVisibility,
+            layouts: resolveAllVisibleLayouts(state.layouts),
+          }
+        }),
 
       setOpenWorldVisible: (worldId, visible) =>
         set((state) => ({
@@ -2324,11 +2384,12 @@ export const useLayoutStore = create<LayoutStoreState>()(
               },
             }
 
-            // 若向上收缩且同排存在较高并列卡（w=4 或 w=5 场景），限制下方卡片上移幅度以防重叠
+            // 若向上收缩且同页同排存在较高并列卡（w=4 或 w=5 场景），限制下方卡片上移幅度以防重叠
+            const vtPageIds = PAGE_CARD_IDS[getCardPage('voidTrader')]
             let effectiveShift = deltaH
             if (deltaH < 0) {
               let maxSiblingBottom = oldTop + targetH
-              CARD_IDS.forEach((cardId) => {
+              vtPageIds.forEach((cardId) => {
                 if (cardId === 'voidTrader') return
                 const sibling = bpMap[cardId]
                 if (!sibling) return
@@ -2343,7 +2404,7 @@ export const useLayoutStore = create<LayoutStoreState>()(
             }
 
             if (effectiveShift !== 0) {
-              CARD_IDS.forEach((cardId) => {
+              vtPageIds.forEach((cardId) => {
                 if (cardId === 'voidTrader') return
                 const item = bpMap[cardId]
                 if (!item) return
@@ -2418,10 +2479,11 @@ export const useLayoutStore = create<LayoutStoreState>()(
               },
             }
 
+            const circuitPageIds = PAGE_CARD_IDS[getCardPage('circuit')]
             let effectiveShift = deltaH
             if (deltaH < 0) {
               let maxSiblingBottom = oldTop + targetH
-              CARD_IDS.forEach((cardId) => {
+              circuitPageIds.forEach((cardId) => {
                 if (cardId === 'circuit') return
                 const sibling = bpMap[cardId]
                 if (!sibling) return
@@ -2439,7 +2501,7 @@ export const useLayoutStore = create<LayoutStoreState>()(
             }
 
             if (effectiveShift !== 0) {
-              CARD_IDS.forEach((cardId) => {
+              circuitPageIds.forEach((cardId) => {
                 if (cardId === 'circuit') return
                 const item = bpMap[cardId]
                 if (!item) return
@@ -2517,10 +2579,11 @@ export const useLayoutStore = create<LayoutStoreState>()(
               },
             }
 
+            const archPageIds = PAGE_CARD_IDS[getCardPage('archimedea')]
             let effectiveShift = deltaH
             if (deltaH < 0) {
               let maxSiblingBottom = oldTop + targetH
-              CARD_IDS.forEach((cardId) => {
+              archPageIds.forEach((cardId) => {
                 if (cardId === 'archimedea') return
                 const sibling = bpMap[cardId]
                 if (!sibling) return
@@ -2538,7 +2601,7 @@ export const useLayoutStore = create<LayoutStoreState>()(
             }
 
             if (effectiveShift !== 0) {
-              CARD_IDS.forEach((cardId) => {
+              archPageIds.forEach((cardId) => {
                 if (cardId === 'archimedea') return
                 const item = bpMap[cardId]
                 if (!item) return
@@ -3147,6 +3210,38 @@ export const useLayoutStore = create<LayoutStoreState>()(
         return applied
       },
 
+      resetPageLayoutToDefault: (page) =>
+        set((state) => {
+          const pageIds = PAGE_CARD_IDS[page]
+          const freshDefaults = cloneDefaultLayouts()
+          const nextLayouts: AllBreakpointLayouts = {
+            lg: { ...state.layouts.lg },
+            md: { ...state.layouts.md },
+            sm: { ...state.layouts.sm },
+            xs: { ...state.layouts.xs },
+          }
+          const nextPinned: Partial<Record<CardId, number>> = {
+            ...state.rowAlignPinnedH,
+          }
+          const nextVisibility = { ...state.cardVisibility }
+
+          pageIds.forEach((id) => {
+            GRID_BREAKPOINT_KEYS.forEach((bp) => {
+              nextLayouts[bp][id] = { ...freshDefaults[bp][id] }
+            })
+            delete nextPinned[id]
+            nextVisibility[id] = true
+          })
+
+          return {
+            layouts: nextLayouts,
+            rowAlignPinnedH: nextPinned,
+            cardVisibility: nextVisibility,
+            activeScenePresetId: null,
+            layoutResetRevision: state.layoutResetRevision + 1,
+          }
+        }),
+
       resetLayoutToDefault: () =>
         set((state) => ({
           layoutSchemaVersion: LAYOUT_SCHEMA_VERSION,
@@ -3199,6 +3294,7 @@ export const useLayoutStore = create<LayoutStoreState>()(
       },
       partialize: (state): PersistedLayoutSlice => ({
         layoutSchemaVersion: state.layoutSchemaVersion,
+        activePage: state.activePage,
         themeMode: state.themeMode,
         activePaletteId: state.activePaletteId,
         customPalettes: state.customPalettes,
@@ -3256,6 +3352,7 @@ export const useLayoutStore = create<LayoutStoreState>()(
         return {
           ...currentState,
           layoutSchemaVersion: LAYOUT_SCHEMA_VERSION,
+          activePage: sanitizeDashboardPageId(raw.activePage),
           themeMode: sanitizeThemeMode(raw.themeMode),
           activePaletteId: paletteState.activePaletteId,
           customPalettes: paletteState.customPalettes,

@@ -55,6 +55,7 @@ import {
   type CardId,
   type CircuitConfig,
   type CircuitTrackMode,
+  type DashboardPageId,
   type FissureFilterPrefs,
   type FornaxBountiesConfig,
   type PlainBountiesConfig,
@@ -115,6 +116,7 @@ export const BACKUP_SECTION_LABELS: Record<BackupSectionKey, string> = {
 
 export interface LayoutBackupSection {
   schemaVersion: number
+  activePage?: DashboardPageId
   layouts: AllBreakpointLayouts
   hiddenCards: CardId[]
   cardVisibility: Record<CardId, boolean>
@@ -403,6 +405,7 @@ export async function buildBackupPayload(
     const hiddenCards = cardVisibilityToHiddenCards(layoutState.cardVisibility)
     sections.layout = {
       schemaVersion: layoutState.layoutSchemaVersion,
+      activePage: layoutState.activePage,
       layouts: layoutState.layouts,
       hiddenCards,
       cardVisibility: { ...layoutState.cardVisibility },

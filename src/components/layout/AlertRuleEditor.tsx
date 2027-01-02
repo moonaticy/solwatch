@@ -181,7 +181,7 @@ const CATEGORY_CHIP_ITEMS: ReadonlyArray<{
   },
   {
     value: 'vendorWeapon',
-    label: '武器轮换',
+    label: '武器兑换',
     icon: <Swords className="h-3.5 w-3.5" />,
   },
   {

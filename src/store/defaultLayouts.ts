@@ -17,7 +17,15 @@ export type CardId =
   | 'circuit'
   | 'archonHunt'
 
-export type CardGroup = 'coreRealtime' | 'bountiesWeekly'
+export type DashboardPageId = 'realtime' | 'longterm'
+
+export type CardGroup = DashboardPageId
+
+export interface DashboardPageMeta {
+  id: DashboardPageId
+  label: string
+  cardIds: readonly CardId[]
+}
 
 export type ArchimedeaDifficulty = 'hard' | 'normal'
 
@@ -215,8 +223,8 @@ export interface FissureFilterPrefs {
   highlightedMissions: string[]
 }
 
-/** 12 列 4px 精细垂直网格 + 同行对齐双模式架构版本号（v32：RGL 步进 32px → 4px 无损 ×8，新增 rowAlignMode 同行对齐默认开启，放宽各卡 minH） */
-export const LAYOUT_SCHEMA_VERSION = 32
+/** 12 列 4px 精细垂直网格 + 同行对齐 + 双页（实时信息 / 长期信息）架构版本号（v33：拆分实时信息与长期信息双页独立坐标系） */
+export const LAYOUT_SCHEMA_VERSION = 33
 
 export type BuiltInScenePresetId = 'default' | 'weekly' | 'daily'
 
@@ -316,112 +324,154 @@ export const CARD_IDS: readonly CardId[] = [
   'archonHunt',
 ]
 
-export const CARD_GROUPS: readonly CardGroupMeta[] = [
+export const PAGE_CARD_IDS: Record<DashboardPageId, readonly CardId[]> = {
+  realtime: [
+    'openWorlds',
+    'fissures',
+    'areaBounties',
+    'fornaxBounties',
+    'plainBounties',
+    'arbitration',
+  ],
+  longterm: [
+    'archimedea',
+    'circuit',
+    'vendorWeapons',
+    'archonHunt',
+    'incursions',
+    'sortie',
+    'voidTrader',
+  ],
+}
+
+export const CARD_PAGE_MAP: Record<CardId, DashboardPageId> = {
+  openWorlds: 'realtime',
+  fissures: 'realtime',
+  areaBounties: 'realtime',
+  fornaxBounties: 'realtime',
+  plainBounties: 'realtime',
+  arbitration: 'realtime',
+  archimedea: 'longterm',
+  circuit: 'longterm',
+  vendorWeapons: 'longterm',
+  archonHunt: 'longterm',
+  incursions: 'longterm',
+  sortie: 'longterm',
+  voidTrader: 'longterm',
+}
+
+export const DASHBOARD_PAGES: readonly DashboardPageMeta[] = [
   {
-    id: 'coreRealtime',
-    label: '核心与实时',
-    cardIds: [
-      'openWorlds',
-      'fissures',
-      'arbitration',
-      'sortie',
-      'incursions',
-      'voidTrader',
-      'vendorWeapons',
-    ],
+    id: 'realtime',
+    label: '实时信息',
+    cardIds: PAGE_CARD_IDS.realtime,
   },
   {
-    id: 'bountiesWeekly',
-    label: '赏金与周常',
-    cardIds: [
-      'areaBounties',
-      'fornaxBounties',
-      'plainBounties',
-      'archimedea',
-      'circuit',
-      'archonHunt',
-    ],
+    id: 'longterm',
+    label: '长期信息',
+    cardIds: PAGE_CARD_IDS.longterm,
+  },
+]
+
+export function isDashboardPageId(val: unknown): val is DashboardPageId {
+  return val === 'realtime' || val === 'longterm'
+}
+
+export function getCardPage(cardId: CardId): DashboardPageId {
+  return CARD_PAGE_MAP[cardId]
+}
+
+export const CARD_GROUPS: readonly CardGroupMeta[] = [
+  {
+    id: 'realtime',
+    label: '实时信息',
+    cardIds: PAGE_CARD_IDS.realtime,
+  },
+  {
+    id: 'longterm',
+    label: '长期信息',
+    cardIds: PAGE_CARD_IDS.longterm,
   },
 ]
 
 export const CARD_META_LIST: readonly CardMeta[] = [
   {
     id: 'openWorlds',
-    group: 'coreRealtime',
+    group: 'realtime',
     title: '世界状态',
     description: '夜灵平野、奥布山谷、魔胎之境、双衍王境实时周期与扎里曼当前派系',
   },
   {
     id: 'fissures',
-    group: 'coreRealtime',
+    group: 'realtime',
     title: '虚空裂缝',
     description: '普通、钢铁与虚空风暴筛选列表',
   },
   {
-    id: 'arbitration',
-    group: 'coreRealtime',
-    title: '仲裁',
-    description: '当前整点仲裁节点详情与后续场次预告',
-  },
-  {
-    id: 'sortie',
-    group: 'coreRealtime',
-    title: '突击',
-    description: '当日讨伐头目与三阶段环境词条详情',
-  },
-  {
-    id: 'incursions',
-    group: 'coreRealtime',
-    title: '钢铁侵袭',
-    description: '每日 5 场钢铁侵袭节点与北京时间 08:00 重置倒计时',
-  },
-  {
-    id: 'voidTrader',
-    group: 'coreRealtime',
-    title: "虚空商人（Baro Ki'Teer）",
-    description: '双周抵达/离开倒计时、全量简中货单分类搜索、双货币算账与上期离线回看',
-  },
-  {
-    id: 'vendorWeapons',
-    group: 'coreRealtime',
-    title: '武器数值轮换',
-    description: '艾尔戈·格拉斯（信条）与埃莉诺（终幕）4 天轮换元素效价、52.8% 高亮与 60% 永久图鉴',
-  },
-  {
     id: 'areaBounties',
-    group: 'bountiesWeekly',
+    group: 'realtime',
     title: '区域赏金',
     description: '扎里曼、解剖圣所与 1999 实时赏金聚合模块',
   },
   {
     id: 'fornaxBounties',
-    group: 'bountiesWeekly',
+    group: 'realtime',
     title: '熔城赏金',
     description: '终绽休息室、万生巢 90-BF 与长者锈园实时赏金聚合模块',
   },
   {
     id: 'plainBounties',
-    group: 'bountiesWeekly',
+    group: 'realtime',
     title: '平原赏金',
     description: '夜灵平野、奥布山谷与魔胎之境实时赏金聚合模块',
   },
   {
+    id: 'arbitration',
+    group: 'realtime',
+    title: '仲裁',
+    description: '当前整点仲裁节点详情与后续场次预告',
+  },
+  {
     id: 'archimedea',
-    group: 'bountiesWeekly',
+    group: 'longterm',
     title: '科研',
     description: '深层科研与时光科研每周三关任务、词条与打卡聚合模块',
   },
   {
     id: 'circuit',
-    group: 'bountiesWeekly',
+    group: 'longterm',
     title: '无尽回廊',
     description: '每周普通战甲三选与钢铁之路五把灵化之源武器轮换及独立打卡',
   },
   {
+    id: 'vendorWeapons',
+    group: 'longterm',
+    title: '武器兑换',
+    description: '艾尔戈·格拉斯（信条）与埃莉诺（终幕）4 天轮换元素效价、52.8% 高亮与 60% 永久图鉴',
+  },
+  {
     id: 'archonHunt',
-    group: 'bountiesWeekly',
+    group: 'longterm',
     title: '执刑官猎杀',
     description: '每周执刑官目标、源力石颜色、三阶段任务节点与周一 08:00 自动重置打卡',
+  },
+  {
+    id: 'incursions',
+    group: 'longterm',
+    title: '钢铁侵袭',
+    description: '每日 5 场钢铁侵袭节点与北京时间 08:00 重置倒计时',
+  },
+  {
+    id: 'sortie',
+    group: 'longterm',
+    title: '突击',
+    description: '当日讨伐头目与三阶段环境词条详情',
+  },
+  {
+    id: 'voidTrader',
+    group: 'longterm',
+    title: "虚空商人（Baro Ki'Teer）",
+    description: '双周抵达/离开倒计时、全量简中货单分类搜索、双货币算账与上期离线回看',
   },
 ]
 
@@ -646,17 +696,23 @@ export const DEFAULT_FISSURE_PREFS: FissureFilterPrefs = {
 }
 
 /**
- * 桌面 12 列默认布局（13 张主卡，支持全宽 12 / 半宽 6 / 三分之一 4 / 四分之一 3 / 极窄 2 五档宽比；4px 步进，pixelHeight = 4 * h - 16）：
- * - 第 1 行 (y:0,    h:168 / 656px)：世界状态(6×168) + 虚空裂缝(6×168)
- * - 第 2 行 (y:168,  h:216 / 848px)：区域赏金(12×216，1999 全 7 项免滚完显)
- * - 第 3 行 (y:384,  h:160 / 624px)：熔城赏金(12×160，三枢纽各 4 阶免滚完显)
- * - 第 4 行 (y:544,  h:208 / 816px)：平原赏金(12×208，三平原全量条目免滚完显)
- * - 第 5 行 (y:752,  h:184 / 720px)：科研(12×184，全清自动收缩为 12×32 / 112px)
- * - 第 6 行 (y:936,  h:120 / 464px)：无尽回廊(6×120) + 仲裁(3×120，1/4 宽) + 钢铁侵袭(3×120，1/4 宽)
- * - 第 7 行 (y:1056, h:144 / 560px)：虚空商人(12×144，离开时自动收缩为 12×40 / 144px)
- * - 第 8 行 (y:1200, h:120 / 464px)：武器数值轮换(6×120，半宽双栏) + 执刑官猎杀(3×120，1/4 宽) + 突击(3×120，1/4 宽)
+ * 桌面 12 列双页独立默认布局（实时信息 6 张 + 长期信息 7 张，每页各自从 y = 0 起算；4px 步进，pixelHeight = 4 * h - 16）：
+ *
+ * 【实时信息】
+ * - 第 1 行 (y:0,   h:168 / 656px)：世界状态(6×168) + 虚空裂缝(6×168)
+ * - 第 2 行 (y:168, h:216 / 848px)：区域赏金(12×216)
+ * - 第 3 行 (y:384, h:160 / 624px)：熔城赏金(12×160)
+ * - 第 4 行 (y:544, h:208 / 816px)：平原赏金(12×208)
+ * - 第 5 行 (y:752, h:120 / 464px)：仲裁(3×120，右侧预留给 Phase 2 警报 3 + 入侵 6)
+ *
+ * 【长期信息】
+ * - 第 1 行 (y:0,   h:184 / 720px)：科研(12×184，全清自动收缩为 12×32 / 112px)
+ * - 第 2 行 (y:184, h:120 / 464px)：无尽回廊(6×120) + 武器兑换(6×120)
+ * - 第 3 行 (y:304, h:120 / 464px)：执刑官猎杀(3×120) + 钢铁侵袭(3×120) + 突击(3×120，右侧预留给 Phase 2 集团任务 3)
+ * - 第 4 行 (y:424, h:144 / 560px)：虚空商人(12×144，离开时自动收缩为 12×40 / 144px)
  */
 const DEFAULT_12COL_LAYOUT: BreakpointLayoutMap = {
+  // ===== 实时信息 =====
   openWorlds: {
     i: 'openWorlds',
     x: 0,
@@ -707,10 +763,22 @@ const DEFAULT_12COL_LAYOUT: BreakpointLayoutMap = {
     maxW: 12,
     minH: 48,
   },
+  arbitration: {
+    i: 'arbitration',
+    x: 0,
+    y: 752,
+    w: 3,
+    h: 120,
+    minW: 3,
+    maxW: 6,
+    minH: 28,
+  },
+
+  // ===== 长期信息 =====
   archimedea: {
     i: 'archimedea',
     x: 0,
-    y: 752,
+    y: 0,
     w: 12,
     h: 184,
     minW: 4,
@@ -720,27 +788,47 @@ const DEFAULT_12COL_LAYOUT: BreakpointLayoutMap = {
   circuit: {
     i: 'circuit',
     x: 0,
-    y: 936,
+    y: 184,
     w: 6,
     h: 120,
     minW: 2,
     maxW: 12,
     minH: 28,
   },
-  arbitration: {
-    i: 'arbitration',
+  vendorWeapons: {
+    i: 'vendorWeapons',
     x: 6,
-    y: 936,
+    y: 184,
+    w: 6,
+    h: 120,
+    minW: 4,
+    maxW: 12,
+    minH: 44,
+  },
+  archonHunt: {
+    i: 'archonHunt',
+    x: 0,
+    y: 304,
     w: 3,
     h: 120,
     minW: 3,
-    maxW: 6,
+    maxW: 12,
     minH: 28,
   },
   incursions: {
     i: 'incursions',
-    x: 9,
-    y: 936,
+    x: 3,
+    y: 304,
+    w: 3,
+    h: 120,
+    minW: 3,
+    maxW: 6,
+    minH: 44,
+  },
+  sortie: {
+    i: 'sortie',
+    x: 6,
+    y: 304,
     w: 3,
     h: 120,
     minW: 3,
@@ -750,46 +838,17 @@ const DEFAULT_12COL_LAYOUT: BreakpointLayoutMap = {
   voidTrader: {
     i: 'voidTrader',
     x: 0,
-    y: 1056,
+    y: 424,
     w: 12,
     h: 144,
     minW: 4,
     maxW: 12,
     minH: 28,
   },
-  vendorWeapons: {
-    i: 'vendorWeapons',
-    x: 0,
-    y: 1200,
-    w: 6,
-    h: 120,
-    minW: 4,
-    maxW: 12,
-    minH: 44,
-  },
-  archonHunt: {
-    i: 'archonHunt',
-    x: 6,
-    y: 1200,
-    w: 3,
-    h: 120,
-    minW: 3,
-    maxW: 12,
-    minH: 28,
-  },
-  sortie: {
-    i: 'sortie',
-    x: 9,
-    y: 1200,
-    w: 3,
-    h: 120,
-    minW: 3,
-    maxW: 6,
-    minH: 44,
-  },
 }
 
 const DEFAULT_SM_LAYOUT: BreakpointLayoutMap = {
+  // ===== 实时信息 =====
   openWorlds: {
     i: 'openWorlds',
     x: 0,
@@ -840,10 +899,22 @@ const DEFAULT_SM_LAYOUT: BreakpointLayoutMap = {
     maxW: 2,
     minH: 48,
   },
+  arbitration: {
+    i: 'arbitration',
+    x: 0,
+    y: 920,
+    w: 1,
+    h: 120,
+    minW: 1,
+    maxW: 2,
+    minH: 28,
+  },
+
+  // ===== 长期信息 =====
   archimedea: {
     i: 'archimedea',
     x: 0,
-    y: 920,
+    y: 0,
     w: 2,
     h: 184,
     minW: 1,
@@ -853,39 +924,9 @@ const DEFAULT_SM_LAYOUT: BreakpointLayoutMap = {
   circuit: {
     i: 'circuit',
     x: 0,
-    y: 1104,
+    y: 184,
     w: 2,
     h: 120,
-    minW: 1,
-    maxW: 2,
-    minH: 28,
-  },
-  arbitration: {
-    i: 'arbitration',
-    x: 0,
-    y: 1224,
-    w: 1,
-    h: 120,
-    minW: 1,
-    maxW: 2,
-    minH: 28,
-  },
-  incursions: {
-    i: 'incursions',
-    x: 1,
-    y: 1224,
-    w: 1,
-    h: 120,
-    minW: 1,
-    maxW: 2,
-    minH: 44,
-  },
-  voidTrader: {
-    i: 'voidTrader',
-    x: 0,
-    y: 1344,
-    w: 2,
-    h: 128,
     minW: 1,
     maxW: 2,
     minH: 28,
@@ -893,7 +934,7 @@ const DEFAULT_SM_LAYOUT: BreakpointLayoutMap = {
   vendorWeapons: {
     i: 'vendorWeapons',
     x: 0,
-    y: 1472,
+    y: 304,
     w: 2,
     h: 120,
     minW: 1,
@@ -903,26 +944,47 @@ const DEFAULT_SM_LAYOUT: BreakpointLayoutMap = {
   archonHunt: {
     i: 'archonHunt',
     x: 0,
-    y: 1592,
+    y: 424,
     w: 1,
     h: 120,
     minW: 1,
     maxW: 2,
     minH: 28,
   },
-  sortie: {
-    i: 'sortie',
+  incursions: {
+    i: 'incursions',
     x: 1,
-    y: 1592,
+    y: 424,
     w: 1,
     h: 120,
     minW: 1,
     maxW: 2,
     minH: 44,
   },
+  sortie: {
+    i: 'sortie',
+    x: 0,
+    y: 544,
+    w: 1,
+    h: 120,
+    minW: 1,
+    maxW: 2,
+    minH: 44,
+  },
+  voidTrader: {
+    i: 'voidTrader',
+    x: 0,
+    y: 664,
+    w: 2,
+    h: 128,
+    minW: 1,
+    maxW: 2,
+    minH: 28,
+  },
 }
 
 const DEFAULT_XS_LAYOUT: BreakpointLayoutMap = {
+  // ===== 实时信息 =====
   openWorlds: {
     i: 'openWorlds',
     x: 0,
@@ -973,10 +1035,22 @@ const DEFAULT_XS_LAYOUT: BreakpointLayoutMap = {
     maxW: 1,
     minH: 48,
   },
+  arbitration: {
+    i: 'arbitration',
+    x: 0,
+    y: 920,
+    w: 1,
+    h: 120,
+    minW: 1,
+    maxW: 1,
+    minH: 28,
+  },
+
+  // ===== 长期信息 =====
   archimedea: {
     i: 'archimedea',
     x: 0,
-    y: 920,
+    y: 0,
     w: 1,
     h: 184,
     minW: 1,
@@ -986,39 +1060,9 @@ const DEFAULT_XS_LAYOUT: BreakpointLayoutMap = {
   circuit: {
     i: 'circuit',
     x: 0,
-    y: 1104,
+    y: 184,
     w: 1,
     h: 120,
-    minW: 1,
-    maxW: 1,
-    minH: 28,
-  },
-  arbitration: {
-    i: 'arbitration',
-    x: 0,
-    y: 1224,
-    w: 1,
-    h: 120,
-    minW: 1,
-    maxW: 1,
-    minH: 28,
-  },
-  incursions: {
-    i: 'incursions',
-    x: 0,
-    y: 1344,
-    w: 1,
-    h: 120,
-    minW: 1,
-    maxW: 1,
-    minH: 44,
-  },
-  voidTrader: {
-    i: 'voidTrader',
-    x: 0,
-    y: 1464,
-    w: 1,
-    h: 128,
     minW: 1,
     maxW: 1,
     minH: 28,
@@ -1026,7 +1070,7 @@ const DEFAULT_XS_LAYOUT: BreakpointLayoutMap = {
   vendorWeapons: {
     i: 'vendorWeapons',
     x: 0,
-    y: 1592,
+    y: 304,
     w: 1,
     h: 120,
     minW: 1,
@@ -1036,22 +1080,42 @@ const DEFAULT_XS_LAYOUT: BreakpointLayoutMap = {
   archonHunt: {
     i: 'archonHunt',
     x: 0,
-    y: 1712,
+    y: 424,
     w: 1,
     h: 120,
     minW: 1,
     maxW: 1,
     minH: 28,
   },
-  sortie: {
-    i: 'sortie',
+  incursions: {
+    i: 'incursions',
     x: 0,
-    y: 1832,
+    y: 544,
     w: 1,
     h: 120,
     minW: 1,
     maxW: 1,
     minH: 44,
+  },
+  sortie: {
+    i: 'sortie',
+    x: 0,
+    y: 664,
+    w: 1,
+    h: 120,
+    minW: 1,
+    maxW: 1,
+    minH: 44,
+  },
+  voidTrader: {
+    i: 'voidTrader',
+    x: 0,
+    y: 784,
+    w: 1,
+    h: 128,
+    minW: 1,
+    maxW: 1,
+    minH: 28,
   },
 }
 
@@ -1237,189 +1301,220 @@ export function cloneDefaultLayouts(): AllBreakpointLayouts {
 
 type DesktopRowSpec = ReadonlyArray<readonly [CardId, number]>
 
-const BUILTIN_DESKTOP_ROW_SPECS: Record<
-  BuiltInScenePresetId,
-  readonly DesktopRowSpec[]
-> = {
-  default: [
-    [
-      ['openWorlds', 6],
-      ['fissures', 6],
+type PerPageRowSpecs = Record<DashboardPageId, readonly DesktopRowSpec[]>
+
+const BUILTIN_DESKTOP_ROW_SPECS: Record<BuiltInScenePresetId, PerPageRowSpecs> =
+  {
+    default: {
+      realtime: [
+        [
+          ['openWorlds', 6],
+          ['fissures', 6],
+        ],
+        [['areaBounties', 12]],
+        [['fornaxBounties', 12]],
+        [['plainBounties', 12]],
+        [['arbitration', 3]],
+      ],
+      longterm: [
+        [['archimedea', 12]],
+        [
+          ['circuit', 6],
+          ['vendorWeapons', 6],
+        ],
+        [
+          ['archonHunt', 3],
+          ['incursions', 3],
+          ['sortie', 3],
+        ],
+        [['voidTrader', 12]],
+      ],
+    },
+    weekly: {
+      realtime: [
+        [
+          ['openWorlds', 6],
+          ['fissures', 6],
+        ],
+        [['arbitration', 3]],
+        [['areaBounties', 12]],
+        [['fornaxBounties', 12]],
+        [['plainBounties', 12]],
+      ],
+      longterm: [
+        [['archimedea', 12]],
+        [
+          ['circuit', 6],
+          ['vendorWeapons', 6],
+        ],
+        [
+          ['archonHunt', 3],
+          ['incursions', 3],
+          ['sortie', 3],
+        ],
+        [['voidTrader', 12]],
+      ],
+    },
+    daily: {
+      realtime: [
+        [
+          ['openWorlds', 6],
+          ['fissures', 6],
+        ],
+        [['areaBounties', 12]],
+        [['fornaxBounties', 12]],
+        [['plainBounties', 12]],
+        [['arbitration', 3]],
+      ],
+      longterm: [
+        [
+          ['incursions', 3],
+          ['sortie', 3],
+          ['archonHunt', 3],
+        ],
+        [['voidTrader', 12]],
+        [
+          ['vendorWeapons', 6],
+          ['circuit', 6],
+        ],
+        [['archimedea', 12]],
+      ],
+    },
+  }
+
+const BUILTIN_SM_ROW_SPECS: Record<BuiltInScenePresetId, PerPageRowSpecs> = {
+  default: {
+    realtime: [
+      [['openWorlds', 2]],
+      [['fissures', 2]],
+      [['areaBounties', 2]],
+      [['fornaxBounties', 2]],
+      [['plainBounties', 2]],
+      [['arbitration', 1]],
     ],
-    [['areaBounties', 12]],
-    [['fornaxBounties', 12]],
-    [['plainBounties', 12]],
-    [['archimedea', 12]],
-    [
-      ['circuit', 6],
-      ['arbitration', 3],
-      ['incursions', 3],
+    longterm: [
+      [['archimedea', 2]],
+      [['circuit', 2]],
+      [['vendorWeapons', 2]],
+      [
+        ['archonHunt', 1],
+        ['incursions', 1],
+      ],
+      [['sortie', 1]],
+      [['voidTrader', 2]],
     ],
-    [['voidTrader', 12]],
-    [
-      ['vendorWeapons', 6],
-      ['archonHunt', 3],
-      ['sortie', 3],
+  },
+  weekly: {
+    realtime: [
+      [['openWorlds', 2]],
+      [['fissures', 2]],
+      [['arbitration', 1]],
+      [['areaBounties', 2]],
+      [['fornaxBounties', 2]],
+      [['plainBounties', 2]],
     ],
-  ],
-  weekly: [
-    [['archimedea', 12]],
-    [
-      ['circuit', 6],
-      ['arbitration', 3],
-      ['incursions', 3],
+    longterm: [
+      [['archimedea', 2]],
+      [['circuit', 2]],
+      [['vendorWeapons', 2]],
+      [
+        ['archonHunt', 1],
+        ['incursions', 1],
+      ],
+      [['sortie', 1]],
+      [['voidTrader', 2]],
     ],
-    [
-      ['vendorWeapons', 6],
-      ['archonHunt', 3],
-      ['sortie', 3],
+  },
+  daily: {
+    realtime: [
+      [['openWorlds', 2]],
+      [['fissures', 2]],
+      [['areaBounties', 2]],
+      [['fornaxBounties', 2]],
+      [['plainBounties', 2]],
+      [['arbitration', 1]],
     ],
-    [['voidTrader', 12]],
-    [
-      ['openWorlds', 6],
-      ['fissures', 6],
+    longterm: [
+      [
+        ['incursions', 1],
+        ['sortie', 1],
+      ],
+      [['archonHunt', 1]],
+      [['voidTrader', 2]],
+      [['vendorWeapons', 2]],
+      [['circuit', 2]],
+      [['archimedea', 2]],
     ],
-    [['areaBounties', 12]],
-    [['fornaxBounties', 12]],
-    [['plainBounties', 12]],
-  ],
-  daily: [
-    [
-      ['openWorlds', 6],
-      ['fissures', 6],
-    ],
-    [['areaBounties', 12]],
-    [['fornaxBounties', 12]],
-    [['plainBounties', 12]],
-    [['voidTrader', 12]],
-    [
-      ['arbitration', 3],
-      ['incursions', 3],
-      ['circuit', 6],
-    ],
-    [
-      ['vendorWeapons', 6],
-      ['archonHunt', 3],
-      ['sortie', 3],
-    ],
-    [['archimedea', 12]],
-  ],
+  },
 }
 
-const BUILTIN_SM_ROW_SPECS: Record<
+const BUILTIN_XS_ORDER: Record<
   BuiltInScenePresetId,
-  readonly DesktopRowSpec[]
+  Record<DashboardPageId, readonly CardId[]>
 > = {
-  default: [
-    [['openWorlds', 2]],
-    [['fissures', 2]],
-    [['areaBounties', 2]],
-    [['fornaxBounties', 2]],
-    [['plainBounties', 2]],
-    [['archimedea', 2]],
-    [['circuit', 2]],
-    [
-      ['arbitration', 1],
-      ['incursions', 1],
+  default: {
+    realtime: [
+      'openWorlds',
+      'fissures',
+      'areaBounties',
+      'fornaxBounties',
+      'plainBounties',
+      'arbitration',
     ],
-    [['voidTrader', 2]],
-    [['vendorWeapons', 2]],
-    [
-      ['archonHunt', 1],
-      ['sortie', 1],
+    longterm: [
+      'archimedea',
+      'circuit',
+      'vendorWeapons',
+      'archonHunt',
+      'incursions',
+      'sortie',
+      'voidTrader',
     ],
-  ],
-  weekly: [
-    [['archimedea', 2]],
-    [['circuit', 2]],
-    [
-      ['arbitration', 1],
-      ['incursions', 1],
+  },
+  weekly: {
+    realtime: [
+      'openWorlds',
+      'fissures',
+      'arbitration',
+      'areaBounties',
+      'fornaxBounties',
+      'plainBounties',
     ],
-    [['vendorWeapons', 2]],
-    [
-      ['archonHunt', 1],
-      ['sortie', 1],
+    longterm: [
+      'archimedea',
+      'circuit',
+      'vendorWeapons',
+      'archonHunt',
+      'incursions',
+      'sortie',
+      'voidTrader',
     ],
-    [['voidTrader', 2]],
-    [['openWorlds', 2]],
-    [['fissures', 2]],
-    [['areaBounties', 2]],
-    [['fornaxBounties', 2]],
-    [['plainBounties', 2]],
-  ],
-  daily: [
-    [['openWorlds', 2]],
-    [['fissures', 2]],
-    [['areaBounties', 2]],
-    [['fornaxBounties', 2]],
-    [['plainBounties', 2]],
-    [['voidTrader', 2]],
-    [
-      ['arbitration', 1],
-      ['incursions', 1],
+  },
+  daily: {
+    realtime: [
+      'openWorlds',
+      'fissures',
+      'areaBounties',
+      'fornaxBounties',
+      'plainBounties',
+      'arbitration',
     ],
-    [['circuit', 2]],
-    [['vendorWeapons', 2]],
-    [
-      ['archonHunt', 1],
-      ['sortie', 1],
+    longterm: [
+      'incursions',
+      'sortie',
+      'archonHunt',
+      'voidTrader',
+      'vendorWeapons',
+      'circuit',
+      'archimedea',
     ],
-    [['archimedea', 2]],
-  ],
-}
-
-const BUILTIN_XS_ORDER: Record<BuiltInScenePresetId, readonly CardId[]> = {
-  default: [
-    'openWorlds',
-    'fissures',
-    'areaBounties',
-    'fornaxBounties',
-    'plainBounties',
-    'archimedea',
-    'circuit',
-    'arbitration',
-    'incursions',
-    'voidTrader',
-    'vendorWeapons',
-    'archonHunt',
-    'sortie',
-  ],
-  weekly: [
-    'archimedea',
-    'circuit',
-    'arbitration',
-    'incursions',
-    'vendorWeapons',
-    'archonHunt',
-    'sortie',
-    'voidTrader',
-    'openWorlds',
-    'fissures',
-    'areaBounties',
-    'fornaxBounties',
-    'plainBounties',
-  ],
-  daily: [
-    'openWorlds',
-    'fissures',
-    'areaBounties',
-    'fornaxBounties',
-    'plainBounties',
-    'voidTrader',
-    'arbitration',
-    'incursions',
-    'circuit',
-    'vendorWeapons',
-    'archonHunt',
-    'sortie',
-    'archimedea',
-  ],
+  },
 }
 
 const DYNAMIC_HEIGHT_CARDS: ReadonlySet<CardId> = new Set([
   'voidTrader',
   'archimedea',
+  'circuit',
 ])
 
 function resolvePresetCardHeight(
@@ -1438,41 +1533,43 @@ function resolvePresetCardHeight(
   return def.h
 }
 
-function buildBreakpointFromRows(
+function buildBreakpointFromPerPageRows(
   bp: 'lg' | 'md' | 'sm',
-  rows: readonly DesktopRowSpec[],
+  perPageRows: PerPageRowSpecs,
   currentLayouts?: AllBreakpointLayouts | null,
 ): BreakpointLayoutMap {
   const defaults = DEFAULT_LAYOUTS[bp]
   const map = cloneBreakpointMap(defaults)
-  let cursorY = 0
 
-  for (const row of rows) {
-    let cursorX = 0
-    let rowMaxH = 0
-    for (const [cardId, w] of row) {
-      const def = defaults[cardId]
-      const h = resolvePresetCardHeight(bp, cardId, currentLayouts)
-      map[cardId] = {
-        ...def,
-        x: cursorX,
-        y: cursorY,
-        w,
-        h,
+  ;(['realtime', 'longterm'] as const).forEach((pageId) => {
+    let cursorY = 0
+    for (const row of perPageRows[pageId]) {
+      let cursorX = 0
+      let rowMaxH = 0
+      for (const [cardId, w] of row) {
+        const def = defaults[cardId]
+        const h = resolvePresetCardHeight(bp, cardId, currentLayouts)
+        map[cardId] = {
+          ...def,
+          x: cursorX,
+          y: cursorY,
+          w,
+          h,
+        }
+        cursorX += w
+        rowMaxH = Math.max(rowMaxH, h)
       }
-      cursorX += w
-      rowMaxH = Math.max(rowMaxH, h)
+      cursorY += rowMaxH
     }
-    cursorY += rowMaxH
-  }
+  })
 
   return map
 }
 
 /**
- * 动态生成 3 套内置场景预设的全断点无重叠紧凑布局：
- * - 自动尊重 voidTrader 与 archimedea 当前实际的展开/收缩高度；
- * - 自上而下精准重算 lg / md（12 列）、sm（2 列）、xs（1 列）各行 y 坐标，绝不重叠、无空洞。
+ * 动态生成 3 套内置场景预设的双页全断点无重叠紧凑布局：
+ * - 自动尊重 voidTrader / archimedea / circuit 当前实际的展开/收缩高度；
+ * - 实时信息与长期信息两页各自从 y = 0 起算，自上而下精准重算 lg / md / sm / xs 坐标。
  */
 export function buildBuiltInScenePresetLayouts(
   presetId: BuiltInScenePresetId,
@@ -1484,24 +1581,26 @@ export function buildBuiltInScenePresetLayouts(
 
   const xsDefaults = DEFAULT_LAYOUTS.xs
   const xsMap = cloneBreakpointMap(xsDefaults)
-  let xsY = 0
-  for (const cardId of xsOrder) {
-    const def = xsDefaults[cardId]
-    const h = resolvePresetCardHeight('xs', cardId, currentLayouts)
-    xsMap[cardId] = {
-      ...def,
-      x: 0,
-      y: xsY,
-      w: 1,
-      h,
+  ;(['realtime', 'longterm'] as const).forEach((pageId) => {
+    let xsY = 0
+    for (const cardId of xsOrder[pageId]) {
+      const def = xsDefaults[cardId]
+      const h = resolvePresetCardHeight('xs', cardId, currentLayouts)
+      xsMap[cardId] = {
+        ...def,
+        x: 0,
+        y: xsY,
+        w: 1,
+        h,
+      }
+      xsY += h
     }
-    xsY += h
-  }
+  })
 
   return {
-    lg: buildBreakpointFromRows('lg', desktopRows, currentLayouts),
-    md: buildBreakpointFromRows('md', desktopRows, currentLayouts),
-    sm: buildBreakpointFromRows('sm', smRows, currentLayouts),
+    lg: buildBreakpointFromPerPageRows('lg', desktopRows, currentLayouts),
+    md: buildBreakpointFromPerPageRows('md', desktopRows, currentLayouts),
+    sm: buildBreakpointFromPerPageRows('sm', smRows, currentLayouts),
     xs: xsMap,
   }
 }
@@ -1534,43 +1633,46 @@ export function sanitizeAllLayouts(raw: unknown): AllBreakpointLayouts {
     const cols = GRID_COLS[bp]
     if (!bpRaw || typeof bpRaw !== 'object') return
 
-    const existingCardIds: CardId[] = []
-    const missingCardIds: CardId[] = []
+    ;(['realtime', 'longterm'] as const).forEach((pageId) => {
+      const pageIds = PAGE_CARD_IDS[pageId]
+      const existingCardIds: CardId[] = []
+      const missingCardIds: CardId[] = []
 
-    CARD_IDS.forEach((cardId) => {
-      if (bpRaw[cardId] && typeof bpRaw[cardId] === 'object') {
-        existingCardIds.push(cardId)
-        fresh[bp][cardId] = sanitizeSingleLayoutItem(
-          bpRaw[cardId],
-          DEFAULT_LAYOUTS[bp][cardId],
-          cols,
+      pageIds.forEach((cardId) => {
+        if (bpRaw[cardId] && typeof bpRaw[cardId] === 'object') {
+          existingCardIds.push(cardId)
+          fresh[bp][cardId] = sanitizeSingleLayoutItem(
+            bpRaw[cardId],
+            DEFAULT_LAYOUTS[bp][cardId],
+            cols,
+          )
+        } else {
+          missingCardIds.push(cardId)
+          fresh[bp][cardId] = { ...DEFAULT_LAYOUTS[bp][cardId] }
+        }
+      })
+
+      if (existingCardIds.length > 0 && missingCardIds.length > 0) {
+        const existingPlaced = existingCardIds.map((id) => fresh[bp][id])
+        const existingMaxBottomY = existingPlaced.reduce(
+          (maxY, p) => Math.max(maxY, p.y + p.h),
+          0,
         )
-      } else {
-        missingCardIds.push(cardId)
-        fresh[bp][cardId] = { ...DEFAULT_LAYOUTS[bp][cardId] }
-      }
-    })
+        const minMissingDefaultY = missingCardIds.reduce(
+          (minY, id) => Math.min(minY, DEFAULT_LAYOUTS[bp][id].y),
+          Number.POSITIVE_INFINITY,
+        )
 
-    if (existingCardIds.length > 0 && missingCardIds.length > 0) {
-      const existingPlaced = existingCardIds.map((id) => fresh[bp][id])
-      const existingMaxBottomY = existingPlaced.reduce(
-        (maxY, p) => Math.max(maxY, p.y + p.h),
-        0,
-      )
-      const minMissingDefaultY = missingCardIds.reduce(
-        (minY, id) => Math.min(minY, DEFAULT_LAYOUTS[bp][id].y),
-        Number.POSITIVE_INFINITY,
-      )
-
-      for (const missingId of missingCardIds) {
-        const defaultItem = DEFAULT_LAYOUTS[bp][missingId]
-        const relativeY = defaultItem.y - minMissingDefaultY
-        fresh[bp][missingId] = {
-          ...defaultItem,
-          y: Math.min(GRID_MAX_Y, existingMaxBottomY + relativeY),
+        for (const missingId of missingCardIds) {
+          const defaultItem = DEFAULT_LAYOUTS[bp][missingId]
+          const relativeY = defaultItem.y - minMissingDefaultY
+          fresh[bp][missingId] = {
+            ...defaultItem,
+            y: Math.min(GRID_MAX_Y, existingMaxBottomY + relativeY),
+          }
         }
       }
-    }
+    })
   })
 
   return fresh
@@ -1593,9 +1695,9 @@ export function resolveRestoredCardLayout(
     cols,
   )
 
-  const otherVisible = CARD_IDS.filter(
-    (id) => id !== restoredId && nextVisibility[id],
-  )
+  const pageCardIds = PAGE_CARD_IDS[getCardPage(restoredId)]
+  const otherVisible = pageCardIds
+    .filter((id) => id !== restoredId && nextVisibility[id])
     .map((id) => sanitizeSingleLayoutItem(currentMap[id], defaults[id], cols))
     .sort((a, b) => (a.y !== b.y ? a.y - b.y : a.x - b.x))
 
@@ -1646,29 +1748,34 @@ export function resolveAllVisibleLayouts(
   GRID_BREAKPOINT_KEYS.forEach((bp) => {
     const cols = GRID_COLS[bp]
     const defaults = DEFAULT_LAYOUTS[bp]
-    const sorted = CARD_IDS.map((id) =>
-      sanitizeSingleLayoutItem(result[bp][id], defaults[id], cols),
-    ).sort((a, b) => (a.y !== b.y ? a.y - b.y : a.x - b.x))
 
-    const placed: SavedCardLayout[] = []
-    for (const item of sorted) {
-      const adjusted = { ...item }
-      let guard = 0
-      while (placed.some((p) => rectsOverlap(adjusted, p)) && guard < 100) {
-        let nextY = adjusted.y + 1
-        for (const p of placed) {
-          if (rectsOverlap(adjusted, p)) {
-            nextY = Math.max(nextY, p.y + p.h)
+    ;(['realtime', 'longterm'] as const).forEach((pageId) => {
+      const sorted = PAGE_CARD_IDS[pageId]
+        .map((id) =>
+          sanitizeSingleLayoutItem(result[bp][id], defaults[id], cols),
+        )
+        .sort((a, b) => (a.y !== b.y ? a.y - b.y : a.x - b.x))
+
+      const placed: SavedCardLayout[] = []
+      for (const item of sorted) {
+        const adjusted = { ...item }
+        let guard = 0
+        while (placed.some((p) => rectsOverlap(adjusted, p)) && guard < 100) {
+          let nextY = adjusted.y + 1
+          for (const p of placed) {
+            if (rectsOverlap(adjusted, p)) {
+              nextY = Math.max(nextY, p.y + p.h)
+            }
           }
+          adjusted.y = nextY
+          guard += 1
         }
-        adjusted.y = nextY
-        guard += 1
+        placed.push(adjusted)
+        if (nextVisibility[adjusted.i]) {
+          result[bp][adjusted.i] = adjusted
+        }
       }
-      placed.push(adjusted)
-      if (nextVisibility[adjusted.i]) {
-        result[bp][adjusted.i] = adjusted
-      }
-    }
+    })
   })
 
   return result
