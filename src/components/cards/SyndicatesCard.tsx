@@ -139,19 +139,31 @@ export function SyndicatesCard({
         </div>
       ) : (
         <div className="space-y-2.5">
-          {/* 顶部紧凑 6 集团筛选胶囊 */}
-          <div className="flex flex-wrap items-center gap-1">
-            {BASE_SYNDICATE_LIST.map((syn) => (
-              <SelectChip
-                key={syn.tag}
-                selected={watchedSet.has(syn.tag)}
-                onClick={() => toggleWatchedSyndicate(syn.tag)}
-                size="sm"
-                title={syn.name}
-              >
-                {isQuarterWidth ? syn.shortName : syn.name}
-              </SelectChip>
-            ))}
+          {/* 固定 3×2 左三/右三集团筛选胶囊：全名显示，无左侧勾选图标以防窄卡折行 */}
+          <div
+            role="group"
+            aria-label="筛选关注集团"
+            className="grid grid-cols-3 gap-1"
+          >
+            {BASE_SYNDICATE_LIST.map((syn) => {
+              const selected = watchedSet.has(syn.tag)
+              return (
+                <button
+                  key={syn.tag}
+                  type="button"
+                  aria-pressed={selected}
+                  title={syn.name}
+                  onClick={() => toggleWatchedSyndicate(syn.tag)}
+                  className={`inline-flex h-6 w-full cursor-pointer select-none items-center justify-center whitespace-nowrap rounded-full border px-1 text-[11px] leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
+                    selected
+                      ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-soft-hover)]'
+                      : 'border-transparent bg-[var(--bg-panel)] font-normal text-[var(--text-secondary)] hover:bg-[var(--bg-panel-hover)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {syn.name}
+                </button>
+              )
+            })}
           </div>
 
           {filteredGroups.length === 0 ? (
@@ -185,21 +197,28 @@ export function SyndicatesCard({
                       暂无活跃节点
                     </p>
                   ) : (
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       {group.missions.map((m, idx) => (
                         <div
                           key={`${group.tag}-${m.nodeCode}-${idx}`}
-                          className="flex items-center justify-between gap-2 rounded-[var(--radius-item)] border border-[var(--border-hairline)] bg-[var(--bg-item)] px-2 py-1"
+                          className="rounded-[var(--radius-item)] border border-[var(--border-hairline)] bg-[var(--bg-item)] px-2.5 py-1.5"
                         >
-                          <span className="wf-meta inline-flex min-w-0 items-center gap-1 truncate text-[var(--text-primary)] font-semibold">
+                          <div className="flex items-center gap-1.5">
+                            <span className="wf-title-item truncate text-[var(--text-primary)]">
+                              {m.missionType}
+                            </span>
+                            {m.faction && m.faction !== '未知派系' && (
+                              <span className="wf-meta-tag shrink-0 rounded-[var(--radius-chip)] bg-[var(--bg-panel)] px-1.5 py-0.5">
+                                {m.faction}
+                              </span>
+                            )}
+                          </div>
+                          <p className="wf-meta mt-0.5 flex items-center gap-1 truncate text-[var(--text-secondary)]">
                             <PlanetIcon name={m.planetName} />
                             <span className="truncate">
                               {m.planetName} · {m.nodeName}
                             </span>
-                          </span>
-                          <span className="wf-meta-tag shrink-0">
-                            {m.missionType}
-                          </span>
+                          </p>
                         </div>
                       ))}
                     </div>

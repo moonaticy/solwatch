@@ -514,8 +514,8 @@ export const CARD_META_LIST: readonly CardMeta[] = [
   {
     id: 'steelPath',
     group: 'longterm',
-    title: '钢铁之路商店',
-    description: '泰辛每周钢铁精华限购轮换、下周预告、兑换打卡与 8 周排期',
+    title: '钢铁精华兑换（Teshin）',
+    description: 'Teshin 每周钢铁精华特供轮换、下周预告、固定限购打卡与 8 周排期',
   },
   {
     id: 'voidTrader',

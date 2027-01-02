@@ -19,6 +19,19 @@ export interface SteelPathShopCardProps {
   isGridMode?: boolean
 }
 
+interface WeeklyCapItem {
+  id: string
+  name: string
+  cost: number
+  limit: number
+}
+
+const STEEL_PATH_WEEKLY_CAP_ITEMS: readonly WeeklyCapItem[] = [
+  { id: 'cap:riven-cipher', name: '裂罅破解器', cost: 20, limit: 1 },
+  { id: 'cap:kuva-pack', name: '10,000 赤毒', cost: 15, limit: 25 },
+  { id: 'cap:relic-pack', name: '遗物组合包', cost: 15, limit: 25 },
+]
+
 const MS_PER_WEEK = 7 * 86_400_000
 
 export function SteelPathShopCard({
@@ -29,13 +42,14 @@ export function SteelPathShopCard({
 }: SteelPathShopCardProps) {
   const [showSchedule, setShowSchedule] = useState<boolean>(false)
   const currentRowRef = useRef<HTMLLabelElement | null>(null)
+  const capRowRefs = useRef<Map<string, HTMLLabelElement>>(new Map())
   const { widthTier } = useCardLayout()
   const isQuarterWidth = widthTier === 'micro' || widthTier === 'quarter'
   const isCompactWidth = isQuarterWidth || widthTier === 'compact'
 
   const setCardVisible = useLayoutStore((s) => s.setCardVisible)
 
-  // 按北京时间每周一 08:00 自动重置的「本周已兑换」打卡状态
+  // 按北京时间每周一 08:00 自动重置的「本周已兑换」打卡状态（特供 + 3 项每周固定限购）
   const weeklyCheck = useWeeklyCheck({
     namespace: 'steelPath',
     nowMs,
@@ -51,9 +65,14 @@ export function SteelPathShopCard({
     triggerElasticRowNudge(currentRowRef.current)
   }
 
+  const handleToggleCapItem = (itemId: string) => {
+    weeklyCheck.toggle(itemId)
+    triggerElasticRowNudge(capRowRefs.current.get(itemId) ?? null)
+  }
+
   return (
     <CardShell
-      title="钢铁之路商店"
+      title="钢铁精华兑换（Teshin）"
       headerRight={
         <div className="flex items-center gap-1.5">
           <button
@@ -87,12 +106,12 @@ export function SteelPathShopCard({
       isEditMode={isEditMode}
       isGridMode={isGridMode}
       editConfig={{
-        label: '钢铁之路商店设置',
-        popoverTitle: '钢铁之路商店设置',
+        label: '钢铁精华兑换（Teshin）设置',
+        popoverTitle: '钢铁精华兑换设置',
         renderPopover: ({ close }) => (
           <div className="space-y-3">
             <p className="wf-meta text-[var(--text-secondary)]">
-              本地确定性 8 周轮换推算（北京时间每周一 08:00 自动切换并重置兑换打卡）。
+              本地确定性 8 周轮换推算与每周固定限购清单（北京时间每周一 08:00 自动刷新并重置打卡）。
             </p>
             <div className="border-t border-[var(--border-hairline)] pt-2">
               <HideModuleButton
@@ -166,11 +185,11 @@ export function SteelPathShopCard({
           })}
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {/* 本周在售主卡 + 兑换打卡 */}
           <label
             ref={currentRowRef}
-            className={`flex cursor-pointer select-none items-center justify-between gap-3 rounded-[var(--radius-panel)] border px-3.5 py-3 transition-colors ${
+            className={`flex cursor-pointer select-none items-center justify-between gap-3 rounded-[var(--radius-panel)] border px-3 py-2.5 transition-colors ${
               isRedeemed
                 ? 'border-[var(--border-hairline)] bg-[var(--bg-panel)]/50'
                 : 'border-[var(--border-hairline)] bg-[var(--bg-panel)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-panel-hover)]'
@@ -185,7 +204,7 @@ export function SteelPathShopCard({
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="wf-badge wf-sem-badge shrink-0" data-sem-tone="amber">
-                    本周在售
+                    本周特供
                   </span>
                   {isRedeemed && (
                     <span className="wf-meta-tag text-[var(--text-muted)]">
@@ -194,7 +213,7 @@ export function SteelPathShopCard({
                   )}
                 </div>
                 <p
-                  className="wf-elastic-strike wf-title-sub mt-1 truncate text-[var(--text-primary)]"
+                  className="wf-elastic-strike wf-title-sub mt-0.5 truncate text-[var(--text-primary)]"
                   data-checked={isRedeemed ? 'true' : 'false'}
                 >
                   {data.current.name}
@@ -216,7 +235,7 @@ export function SteelPathShopCard({
           </label>
 
           {/* 下周预告 */}
-          <div className="flex items-center justify-between gap-3 rounded-[var(--radius-item)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3 py-2">
+          <div className="flex items-center justify-between gap-3 rounded-[var(--radius-item)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3 py-1.5">
             <div className="flex min-w-0 items-center gap-2">
               <span className="wf-meta shrink-0 font-semibold text-[var(--text-secondary)]">
                 下周预告
@@ -228,6 +247,60 @@ export function SteelPathShopCard({
             <span className="wf-meta-tag shrink-0 tabular-nums">
               {data.next.cost} 精华
             </span>
+          </div>
+
+          {/* 每周固定限购（横向三列轻量区） */}
+          <div className="space-y-1">
+            <div className="flex items-center justify-between px-0.5">
+              <span className="wf-meta font-semibold text-[var(--text-secondary)]">
+                每周固定限购
+              </span>
+              <span className="wf-meta-tag">周一 08:00 重置</span>
+            </div>
+            <div
+              className={`grid gap-1.5 ${
+                isQuarterWidth ? 'grid-cols-1' : 'grid-cols-3'
+              }`}
+            >
+              {STEEL_PATH_WEEKLY_CAP_ITEMS.map((item) => {
+                const checked = weeklyCheck.isChecked(item.id)
+                return (
+                  <label
+                    key={item.id}
+                    ref={(el) => {
+                      if (el) capRowRefs.current.set(item.id, el)
+                      else capRowRefs.current.delete(item.id)
+                    }}
+                    className={`flex cursor-pointer select-none items-center gap-2 rounded-[var(--radius-item)] border px-2.5 py-1.5 transition-colors ${
+                      checked
+                        ? 'border-[var(--border-hairline)] bg-[var(--bg-panel)]/45'
+                        : 'border-[var(--border-hairline)] bg-[var(--bg-panel)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-panel-hover)]'
+                    }`}
+                  >
+                    <ElasticCheckboxIndicator
+                      checked={checked}
+                      onChange={() => handleToggleCapItem(item.id)}
+                      ariaLabel={`标记本周已换 ${item.name}`}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className="wf-elastic-strike wf-body truncate font-semibold text-[var(--text-primary)]"
+                        data-checked={checked ? 'true' : 'false'}
+                      >
+                        {item.name}
+                      </p>
+                      <p
+                        className={`wf-meta-tag truncate tabular-nums ${
+                          checked ? 'text-[var(--text-muted)]' : ''
+                        }`}
+                      >
+                        {item.cost} 精华 · 限 {item.limit}
+                      </p>
+                    </div>
+                  </label>
+                )
+              })}
+            </div>
           </div>
         </div>
       )}

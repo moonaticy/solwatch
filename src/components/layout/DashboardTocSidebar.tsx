@@ -58,7 +58,7 @@ const TOC_CARD_LABELS: Record<CardId, string> = {
   incursions: '钢铁侵袭',
   syndicates: '集团任务',
   nightwave: '午夜电波',
-  steelPath: '钢铁商店',
+  steelPath: '钢铁精华兑换（Teshin）',
 }
 
 /** 同行 ≥ 4 张卡或总字数超阈值时自动启用的紧凑短名 */
@@ -80,7 +80,7 @@ const TOC_CARD_SHORT_LABELS: Record<CardId, string> = {
   sortie: '突击',
   syndicates: '集团',
   nightwave: '电波',
-  steelPath: '钢店',
+  steelPath: '精华兑换',
 }
 
 const AREA_SUB_TOC_LABELS: Record<AreaBountySubId, string> = {
@@ -193,7 +193,7 @@ export const DashboardTocSidebar = memo(function DashboardTocSidebar({
       voidTrader: "Baro Ki'Teer",
       arbitration: '排期列表',
       nightwave: '精英 / 每周 / 每日',
-      steelPath: '泰辛每周轮换',
+      steelPath: '每周轮换与固定限购',
     }
   }, [
     areaBountiesOrder,
