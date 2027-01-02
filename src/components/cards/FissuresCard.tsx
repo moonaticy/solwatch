@@ -276,9 +276,10 @@ export function FissuresCard({
     () =>
       allowedTabs.map((tab) => ({
         value: tab.key,
-        label: tab.label,
+        label:
+          !placeTabsInHeader && tab.key === 'void-storm' ? '风暴' : tab.label,
       })),
-    [allowedTabs],
+    [allowedTabs, placeTabsInHeader],
   )
 
   const defaultCategorySegmentItems = useMemo<
@@ -294,11 +295,11 @@ export function FissuresCard({
   )
 
   const filterTransitionKey = `${effectiveActiveTab}-${selectedTier}-${selectedMission}`
-  const placeFiltersInHeader = !placeTabsInHeader
+  const placeFiltersWithTabs = !placeTabsInHeader
 
   const missionFilterControls = (
     <div className="flex shrink-0 items-center gap-1">
-      {hasActiveFilters && placeFiltersInHeader && (
+      {hasActiveFilters && placeFiltersWithTabs && (
         <button
           type="button"
           onClick={clearFissureRuntimeFilters}
@@ -325,8 +326,8 @@ export function FissuresCard({
         ariaLabel="按任务类型筛选裂缝"
         emptyText="无匹配"
         className={
-          placeFiltersInHeader
-            ? 'min-w-[58px] max-w-[84px] shrink-0'
+          placeFiltersWithTabs
+            ? 'min-w-[54px] max-w-[78px] shrink-0'
             : 'min-w-[68px] max-w-[96px] shrink-0'
         }
       />
@@ -341,7 +342,7 @@ export function FissuresCard({
         disabled={isEditMode && isGridMode}
       />
 
-      {hasActiveFilters && !placeFiltersInHeader && (
+      {hasActiveFilters && !placeFiltersWithTabs && (
         <button
           type="button"
           onClick={clearFissureRuntimeFilters}
@@ -386,8 +387,6 @@ export function FissuresCard({
             aria-label="虚空裂缝分类切换"
             className="[--rs-h:28px] [--rs-font:12px] [--rs-pad:10px] [--rs-min:40px]"
           />
-        ) : placeFiltersInHeader ? (
-          missionFilterControls
         ) : undefined
       }
       editConfig={{
@@ -533,29 +532,37 @@ export function FissuresCard({
           useFillScrollLayout ? 'h-full min-h-0 flex-1' : ''
         }`}
       >
-        {/* 顶部控制区固定不随列表滚走 */}
-        <div className="shrink-0 space-y-2">
-          {/* 窄卡或移动端自动折回正文区，防止挤爆顶栏 */}
-          {!placeTabsInHeader && allowedTabs.length > 1 && (
-            <RubberSegment<FissureCategory>
-              items={categorySegmentItems}
-              value={effectiveActiveTab}
-              onChange={(nextTab) => setFissureTab(nextTab)}
-              asTabs
-              fullWidth
-              equalSlots
-              radius={999}
-              inset={3}
-              size="md"
-              disabled={isEditMode}
-              draggable={!isEditMode}
-              aria-label="虚空裂缝分类切换"
-            />
+        {/* 顶部控制区固定不随列表滚走（相对定位并抬升 z-20，确保任务筛选浮层始终盖在纪元行与列表上方） */}
+        <div className="relative z-20 shrink-0 space-y-2">
+          {/* 窄卡或移动端：左侧紧凑模式切换（普通 / 钢铁 / 风暴），右侧紧邻任务筛选与关注 */}
+          {placeFiltersWithTabs && (
+            <div className="relative z-20 flex items-center justify-between gap-1.5">
+              {allowedTabs.length > 1 ? (
+                <RubberSegment<FissureCategory>
+                  items={categorySegmentItems}
+                  value={effectiveActiveTab}
+                  onChange={(nextTab) => setFissureTab(nextTab)}
+                  asTabs
+                  size="sm"
+                  radius={999}
+                  inset={2}
+                  stretch={70}
+                  squash={2}
+                  disabled={isEditMode}
+                  draggable={!isEditMode}
+                  aria-label="虚空裂缝分类切换"
+                  className="shrink-0 [--rs-h:26px] [--rs-font:12px] [--rs-pad:7px] [--rs-min:32px]"
+                />
+              ) : (
+                <span />
+              )}
+              {missionFilterControls}
+            </div>
           )}
 
-          {/* 完整纪元（w<=4 缩写为 全/古/前/中/后/魂/全，任务筛选与关注移至顶栏靠右；拉回 w>=6 自动复原完整文案与单行排布） */}
+          {/* 完整纪元（w<=4 缩写为 全/古/前/中/后/魂/全；拉回 w>=6 自动复原完整文案与单行排布） */}
           <div
-            className={`flex gap-1.5 ${
+            className={`relative z-10 flex gap-1.5 ${
               isCompactTierLabels
                 ? 'flex-col'
                 : 'flex-nowrap items-center justify-between'
@@ -641,7 +648,7 @@ export function FissuresCard({
               })}
             </div>
 
-            {!placeFiltersInHeader && missionFilterControls}
+            {!placeFiltersWithTabs && missionFilterControls}
           </div>
         </div>
 
