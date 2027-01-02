@@ -1,0 +1,246 @@
+{
+    "_source": {
+        "upstream": "https://github.com/calamity-inc/warframe-packages-bin-data (senpai/Lotus/Types/TauFornax/Jobs/TauDocksJobManifest.json)",
+        "reference": "https://github.com/zjm960929/warframe-nexus (MIT)"
+    },
+    "parent": "/Lotus/Types/Game/LotusJobManifest",
+    "data": {
+        "ChallengeMissionNodes": [
+            "TauNode113",
+            "TauNode122",
+            "TauNode125",
+            "TauNode120"
+        ],
+        "ChallengeMissionDifficultyTiers": [
+            {
+                "enemyLevelModifier": 0,
+                "xpAmount": 1000,
+                "chemistryAmount": 0,
+                "rewards": "/Lotus/Types/Game/MissionDecks/TauFornaxMissionRewards/DockTierABountyRewards",
+                "endless": 0,
+                "challenges": [
+                    {
+                        "Node": "",
+                        "LevelKey": "",
+                        "CheckFaction": 0,
+                        "challenges": [
+                            "/Lotus/Types/Challenges/Tau/TauKillWithSlotMachineWeaponEasyChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauCasinoUseSlotMachineEasyChallenge"
+                        ]
+                    },
+                    {
+                        "Node": "TauNode113",
+                        "LevelKey": "",
+                        "CheckFaction": 0,
+                        "challenges": [
+                            "/Lotus/Types/Challenges/Tau/TauMayhemHighValueDestructiblesEasyChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauFastCompleteEasyChallenge"
+                        ]
+                    },
+                    {
+                        "Node": "TauNode122",
+                        "LevelKey": "",
+                        "CheckFaction": 0,
+                        "challenges": [
+                            "/Lotus/Types/Challenges/Tau/TauSpyAvoidHackingWrongVaultChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauFastCompleteEasyChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauDestroyDecorationEasyChallenge"
+                        ]
+                    },
+                    {
+                        "Node": "TauNode125",
+                        "LevelKey": "",
+                        "CheckFaction": 0,
+                        "challenges": [
+                            "/Lotus/Types/Challenges/Tau/TauSurvivalAboveHalfEasyChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauDestroyDecorationEasyChallenge"
+                        ]
+                    },
+                    {
+                        "Node": "TauNode120",
+                        "LevelKey": "",
+                        "CheckFaction": 0,
+                        "challenges": [
+                            "/Lotus/Types/Challenges/Tau/TauRacketKillThievesEasyChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauRacketLoseChipsOnDamageChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauFastCompleteEasyChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauDestroyDecorationEasyChallenge"
+                        ]
+                    }
+                ]
+            },
+            {
+                "enemyLevelModifier": 10,
+                "xpAmount": 2000,
+                "chemistryAmount": 0,
+                "rewards": "/Lotus/Types/Game/MissionDecks/TauFornaxMissionRewards/DockTierBBountyRewards",
+                "endless": 0,
+                "challenges": [
+                    {
+                        "Node": "",
+                        "LevelKey": "",
+                        "CheckFaction": 0,
+                        "challenges": [
+                            "/Lotus/Types/Challenges/Tau/TauKillWithSlotMachineWeaponChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauCasinoUseSlotMachineChallenge"
+                        ]
+                    },
+                    {
+                        "Node": "TauNode113",
+                        "LevelKey": "",
+                        "CheckFaction": 0,
+                        "challenges": [
+                            "/Lotus/Types/Challenges/Tau/TauMayhemHighValueDestructiblesChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauFastCompleteChallenge"
+                        ]
+                    },
+                    {
+                        "Node": "TauNode122",
+                        "LevelKey": "",
+                        "CheckFaction": 0,
+                        "challenges": [
+                            "/Lotus/Types/Challenges/Tau/TauSpyAvoidHackingWrongVaultChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauFastCompleteChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauDestroyDecorationChallenge"
+                        ]
+                    },
+                    {
+                        "Node": "TauNode125",
+                        "LevelKey": "",
+                        "CheckFaction": 0,
+                        "challenges": [
+                            "/Lotus/Types/Challenges/Tau/TauSurvivalAboveHalfChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauDestroyDecorationChallenge"
+                        ]
+                    },
+                    {
+                        "Node": "TauNode120",
+                        "LevelKey": "",
+                        "CheckFaction": 0,
+                        "challenges": [
+                            "/Lotus/Types/Challenges/Tau/TauRacketKillThievesChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauRacketLoseChipsOnDamageChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauFastCompleteChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauDestroyDecorationChallenge"
+                        ]
+                    }
+                ]
+            },
+            {
+                "enemyLevelModifier": 20,
+                "xpAmount": 3000,
+                "chemistryAmount": 0,
+                "rewards": "/Lotus/Types/Game/MissionDecks/TauFornaxMissionRewards/DockTierCBountyRewards",
+                "endless": 0,
+                "challenges": [
+                    {
+                        "Node": "",
+                        "LevelKey": "",
+                        "CheckFaction": 0,
+                        "challenges": [
+                            "/Lotus/Types/Challenges/Tau/TauKillWithSlotMachineWeaponHardChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauCasinoUseSlotMachineHardChallenge"
+                        ]
+                    },
+                    {
+                        "Node": "TauNode113",
+                        "LevelKey": "",
+                        "CheckFaction": 0,
+                        "challenges": [
+                            "/Lotus/Types/Challenges/Tau/TauMayhemHighValueDestructiblesHardChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauFastCompleteHardChallenge"
+                        ]
+                    },
+                    {
+                        "Node": "TauNode122",
+                        "LevelKey": "",
+                        "CheckFaction": 0,
+                        "challenges": [
+                            "/Lotus/Types/Challenges/Tau/TauSpyAvoidHackingWrongVaultChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauFastCompleteHardChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauDestroyDecorationHardChallenge"
+                        ]
+                    },
+                    {
+                        "Node": "TauNode125",
+                        "LevelKey": "",
+                        "CheckFaction": 0,
+                        "challenges": [
+                            "/Lotus/Types/Challenges/Tau/TauSurvivalAboveHalfHardChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauDestroyDecorationHardChallenge"
+                        ]
+                    },
+                    {
+                        "Node": "TauNode120",
+                        "LevelKey": "",
+                        "CheckFaction": 0,
+                        "challenges": [
+                            "/Lotus/Types/Challenges/Tau/TauRacketKillThievesHardChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauRacketLoseChipsOnDamageChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauFastCompleteHardChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauDestroyDecorationHardChallenge"
+                        ]
+                    }
+                ]
+            },
+            {
+                "enemyLevelModifier": 30,
+                "xpAmount": 4000,
+                "chemistryAmount": 0,
+                "rewards": "/Lotus/Types/Game/MissionDecks/TauFornaxMissionRewards/DockTierDBountyRewards",
+                "endless": 0,
+                "challenges": [
+                    {
+                        "Node": "",
+                        "LevelKey": "",
+                        "CheckFaction": 0,
+                        "challenges": [
+                            "/Lotus/Types/Challenges/Tau/TauKillWithSlotMachineWeaponVeryHardChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauCasinoUseSlotMachineVeryHardChallenge"
+                        ]
+                    },
+                    {
+                        "Node": "TauNode113",
+                        "LevelKey": "",
+                        "CheckFaction": 0,
+                        "challenges": [
+                            "/Lotus/Types/Challenges/Tau/TauMayhemHighValueDestructiblesVeryHardChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauFastCompleteVeryHardChallenge"
+                        ]
+                    },
+                    {
+                        "Node": "TauNode122",
+                        "LevelKey": "",
+                        "CheckFaction": 0,
+                        "challenges": [
+                            "/Lotus/Types/Challenges/Tau/TauSpyAvoidHackingWrongVaultChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauFastCompleteVeryHardChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauDestroyDecorationVeryHardChallenge"
+                        ]
+                    },
+                    {
+                        "Node": "TauNode125",
+                        "LevelKey": "",
+                        "CheckFaction": 0,
+                        "challenges": [
+                            "/Lotus/Types/Challenges/Tau/TauSurvivalAboveHalfVeryHardChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauDestroyDecorationVeryHardChallenge"
+                        ]
+                    },
+                    {
+                        "Node": "TauNode120",
+                        "LevelKey": "",
+                        "CheckFaction": 0,
+                        "challenges": [
+                            "/Lotus/Types/Challenges/Tau/TauRacketKillThievesVeryHardChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauRacketLoseChipsOnDamageChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauFastCompleteVeryHardChallenge",
+                            "/Lotus/Types/Challenges/Tau/TauDestroyDecorationVeryHardChallenge"
+                        ]
+                    }
+                ]
+            }
+        ],
+        "HardModeRewards": "/Lotus/Types/Game/MissionDecks/TauFornaxMissionRewards/DockSteelPathBountyRewards"
+    }
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Default capability for Solwatch main window with minimal HTTP domain allowlist and solwatch custom protocol access",
+  "windows": ["main"],
+  "local": true,
+  "remote": {
+    "urls": [
+      "http://solwatch.localhost/*",
+      "https://solwatch.localhost/*",
+      "solwatch://localhost/*"
+    ]
+  },
+  "permissions": [
+    "core:default",
+    {
+      "identifier": "http:default",
+      "allow": [
+        { "url": "https://api.warframe.com/*" },
+        { "url": "https://oracle.browse.wf/*" },
+        { "url": "https://browse.wf/*" },
+        { "url": "https://1499501762.github.io/*" }
+      ]
+    }
+  ]
+}

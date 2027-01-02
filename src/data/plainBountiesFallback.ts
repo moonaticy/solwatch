@@ -1,0 +1,66 @@
+/**
+ * 三大平原赏金（夜灵平野 / 奥布山谷 / 魔胎之境）官方简中标题兜底表
+ *
+ * 数据真源：browse.wf ExportBounties.json + dict.zh.json（同步日期：2026-12-31）
+ * 覆盖范围：共 54 条官方简中平原赏金任务标题
+ * 归属分块：src/data/ -> vite.config.ts 自动划入长期缓存的 game-data chunk，零主包膨胀。
+ * 优先级：运行时仍优先使用 ExportBounties.json + dict.zh.json；离线或首屏词典未就绪时无缝命中本表。
+ * 更新方式：运行 node scripts/sync-static-fallbacks.mjs（或 npm run sync:fallbacks）一键同步。
+ */
+
+export const PLAIN_BOUNTY_TITLES_FALLBACK_ZH: Readonly<Record<string, string>> = {
+  "/Lotus/Types/Gameplay/Eidolon/Jobs/AssassinateBountyAss": "刺杀指挥官",
+  "/Lotus/Types/Gameplay/Eidolon/Jobs/AssassinateBountyCap": "捕获新任 Grineer 指挥官",
+  "/Lotus/Types/Gameplay/Eidolon/Jobs/AttritionBountyCap": "捕获他们的领袖",
+  "/Lotus/Types/Gameplay/Eidolon/Jobs/AttritionBountyExt": "宰杀敌人",
+  "/Lotus/Types/Gameplay/Eidolon/Jobs/AttritionBountyLib": "削弱 Grineer 的据点",
+  "/Lotus/Types/Gameplay/Eidolon/Jobs/AttritionBountySab": "破坏 Grineer 的补给线",
+  "/Lotus/Types/Gameplay/Eidolon/Jobs/CaptureBountyCapOne": "捕获 Grineer 指挥官",
+  "/Lotus/Types/Gameplay/Eidolon/Jobs/CaptureBountyCapTwo": "间谍捕手",
+  "/Lotus/Types/Gameplay/Eidolon/Jobs/Narmer/AssassinateBountyAss": "大起大落（合一众）",
+  "/Lotus/Types/Gameplay/Eidolon/Jobs/Narmer/AttritionBountyExt": "为了乌努母神（合一众）",
+  "/Lotus/Types/Gameplay/Eidolon/Jobs/Narmer/AttritionBountyLib": "带他们回家（合一众）",
+  "/Lotus/Types/Gameplay/Eidolon/Jobs/Narmer/ReclamationBountyTheft": "夺取资源（合一众）",
+  "/Lotus/Types/Gameplay/Eidolon/Jobs/ReclamationBountyCache": "找出遗失的器物",
+  "/Lotus/Types/Gameplay/Eidolon/Jobs/ReclamationBountyCap": "捕获 Grineer 特工",
+  "/Lotus/Types/Gameplay/Eidolon/Jobs/ReclamationBountyTheft": "取回被偷的器物",
+  "/Lotus/Types/Gameplay/Eidolon/Jobs/RescueBountyResc": "搜索并救援",
+  "/Lotus/Types/Gameplay/Eidolon/Jobs/SabotageBountySab": "破坏原型机",
+  "/Lotus/Types/Gameplay/InfestedMicroplanet/Jobs/DeimosAreaDefenseBounty": "重夺领地",
+  "/Lotus/Types/Gameplay/InfestedMicroplanet/Jobs/DeimosAssassinateBounty": "清净之地",
+  "/Lotus/Types/Gameplay/InfestedMicroplanet/Jobs/DeimosCrpSurvivorBounty": "为了科学！",
+  "/Lotus/Types/Gameplay/InfestedMicroplanet/Jobs/DeimosEndlessAreaDefenseBounty": "泛滥成灾（无尽）",
+  "/Lotus/Types/Gameplay/InfestedMicroplanet/Jobs/DeimosEndlessExcavateBounty": "露天开采（无尽）",
+  "/Lotus/Types/Gameplay/InfestedMicroplanet/Jobs/DeimosEndlessPurifyBounty": "古物猎人（无尽）",
+  "/Lotus/Types/Gameplay/InfestedMicroplanet/Jobs/DeimosExcavateBounty": "核心样本",
+  "/Lotus/Types/Gameplay/InfestedMicroplanet/Jobs/DeimosGrnSurvivorBounty": "蛮暴之力",
+  "/Lotus/Types/Gameplay/InfestedMicroplanet/Jobs/DeimosKeyPiecesBounty": "物资回收",
+  "/Lotus/Types/Gameplay/InfestedMicroplanet/Jobs/DeimosPurifyBounty": "异物取回",
+  "/Lotus/Types/Gameplay/Venus/Jobs/Narmer/NarmerVenusCullJobAssassinate": "邪主之音（合一众）",
+  "/Lotus/Types/Gameplay/Venus/Jobs/Narmer/NarmerVenusCullJobExterminate": "粉碎邪教（合一众）",
+  "/Lotus/Types/Gameplay/Venus/Jobs/Narmer/NarmerVenusPreservationJobDefense": "金属意识（合一众）",
+  "/Lotus/Types/Gameplay/Venus/Jobs/Narmer/NarmerVenusTheftJobExcavation": "掘地三尺（合一众）",
+  "/Lotus/Types/Gameplay/Venus/Jobs/VenusArtifactJobAmbush": "伏击信使",
+  "/Lotus/Types/Gameplay/Venus/Jobs/VenusArtifactJobExcavation": "考古学",
+  "/Lotus/Types/Gameplay/Venus/Jobs/VenusArtifactJobRecovery": "血红遗物",
+  "/Lotus/Types/Gameplay/Venus/Jobs/VenusChaosJobAssassinate": "焦土大地",
+  "/Lotus/Types/Gameplay/Venus/Jobs/VenusChaosJobExcavation": "埋葬他们",
+  "/Lotus/Types/Gameplay/Venus/Jobs/VenusCullJobAssassinate": "网络崩溃",
+  "/Lotus/Types/Gameplay/Venus/Jobs/VenusCullJobExterminate": "猎人杀手",
+  "/Lotus/Types/Gameplay/Venus/Jobs/VenusCullJobResource": "分散与裂解",
+  "/Lotus/Types/Gameplay/Venus/Jobs/VenusHelpingJobCaches": "鹰嘴板",
+  "/Lotus/Types/Gameplay/Venus/Jobs/VenusHelpingJobResource": "尘土部队",
+  "/Lotus/Types/Gameplay/Venus/Jobs/VenusHelpingJobSpy": "貌似合法",
+  "/Lotus/Types/Gameplay/Venus/Jobs/VenusIntelJobRecovery": "存活证明",
+  "/Lotus/Types/Gameplay/Venus/Jobs/VenusIntelJobResource": "行动情报",
+  "/Lotus/Types/Gameplay/Venus/Jobs/VenusIntelJobSpy": "财政解放",
+  "/Lotus/Types/Gameplay/Venus/Jobs/VenusPreservationJobDefense": "岗哨职责",
+  "/Lotus/Types/Gameplay/Venus/Jobs/VenusPreservationJobRecovery": "保护无辜",
+  "/Lotus/Types/Gameplay/Venus/Jobs/VenusPreservationJobResource": "拆散陷阱",
+  "/Lotus/Types/Gameplay/Venus/Jobs/VenusSpyJobSpy": "特工的下落",
+  "/Lotus/Types/Gameplay/Venus/Jobs/VenusTheftJobAmbush": "软件诡计",
+  "/Lotus/Types/Gameplay/Venus/Jobs/VenusTheftJobExcavation": "资源搜掠",
+  "/Lotus/Types/Gameplay/Venus/Jobs/VenusTheftJobResource": "向税务官课税",
+  "/Lotus/Types/Gameplay/Venus/Jobs/VenusWetworkJobAssassinate": "冷餐",
+  "/Lotus/Types/Gameplay/Venus/Jobs/VenusWetworkJobSpy": "陨星",
+}

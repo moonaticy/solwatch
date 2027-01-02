@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Solwatch - 观星台：个性化warframe工具箱（信息查看提醒初版），实时追踪世界状态、赏金、裂缝、仲裁、科研、虚空商人与武器轮换。"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (function () {
+        var mode = 'light';
+        try {
+          var raw = localStorage.getItem('wf-status-hub-layout-v1');
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            var st = parsed && parsed.state;
+            if (
+              st &&
+              (st.themeMode === 'light' ||
+                st.themeMode === 'dark' ||
+                st.themeMode === 'system')
+            ) {
+              mode = st.themeMode;
+            }
+          }
+        } catch (e) {}
+        var prefersDark =
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var isDark = mode === 'dark' || (mode === 'system' && prefersDark);
+        var root = document.documentElement;
+        root.classList.toggle('dark', isDark);
+        root.style.colorScheme = isDark ? 'dark' : 'light';
+        try {
+          var cacheRaw = localStorage.getItem('wf-status-hub-theme-cache-v1');
+          if (cacheRaw) {
+            var cache = JSON.parse(cacheRaw);
+            var vars = cache && (isDark ? cache.dark : cache.light);
+            if (cache && typeof cache.paletteId === 'string') {
+              root.setAttribute('data-palette', cache.paletteId);
+            }
+            if (
+              cache &&
+              (cache.semanticToneMode === 'vivid' ||
+                cache.semanticToneMode === 'harmonized' ||
+                cache.semanticToneMode === 'minimal')
+            ) {
+              root.setAttribute('data-semantic-tone', cache.semanticToneMode);
+            }
+            if (vars && typeof vars === 'object') {
+              var legacyBgKeys = {
+                '--bg-surface': 1,
+                '--bg-subtle': 1,
+                '--bg-elevated': 1,
+              };
+              if (!vars['--bg-card'] && vars['--bg-surface']) {
+                root.style.setProperty('--bg-card', vars['--bg-surface']);
+              }
+              if (!vars['--bg-panel'] && vars['--bg-subtle']) {
+                root.style.setProperty('--bg-panel', vars['--bg-subtle']);
+              }
+              for (var k in vars) {
+                if (
+                  Object.prototype.hasOwnProperty.call(vars, k) &&
+                  !legacyBgKeys[k]
+                ) {
+                  root.style.setProperty(k, vars[k]);
+                }
+              }
+            }
+          }
+        } catch (e) {}
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) {
+          meta.setAttribute(
+            'content',
+            mode === 'system' ? 'light dark' : isDark ? 'dark' : 'light',
+          );
+        }
+      })();
+    </script>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23E63B70'/%3E%3Cg transform='translate(4 4)' fill='none'%3E%3Cellipse cx='12' cy='12' rx='9.25' ry='4.25' transform='rotate(-28 12 12)' stroke='%23FFFFFF' stroke-opacity='0.6' stroke-width='1.75'/%3E%3Ccircle cx='12' cy='12' r='4.25' stroke='%23FFFFFF' stroke-width='1.75'/%3E%3Ccircle cx='12' cy='12' r='1.35' fill='%23FFFFFF'/%3E%3Ccircle cx='18.6' cy='8.45' r='1.55' fill='%23FFFFFF'/%3E%3C/g%3E%3C/svg%3E"
+    />
+    <title>Solwatch - 观星台</title>
+  </head>
+  <body class="bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

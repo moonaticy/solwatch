@@ -1,0 +1,62 @@
+# =========================
+# 1. 前端依赖与构建产物
+# =========================
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.tsbuildinfo
+
+# 日志文件
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# =========================
+# 2. Rust / Tauri 编译产物与便携数据
+# =========================
+src-tauri/target/
+src-tauri/WixTools/
+*.exe
+*.msi
+*.pdb
+solwatch-data/
+
+# 注意：package-lock.json 与 src-tauri/Cargo.lock 需保留提交，供 GitHub Actions 稳定构建
+
+# =========================
+# 3. 私人文档、AI 提示词与草稿（仅留本地，不上传）
+# =========================
+design.md
+DESIGN.md
+SPEC.md
+spec.md
+plan.md
+PLAN.md
+TODO.md
+NOTES.md
+prompts/
+.agent/
+.antigravity/
+.cursor/
+.claude/
+
+# =========================
+# 4. 环境变量、本地备份与编辑器/系统垃圾
+# =========================
+.env
+.env.*
+!.env.example
+*.local
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+src-tauri/gen/
+
+.agents/
+
+docs/

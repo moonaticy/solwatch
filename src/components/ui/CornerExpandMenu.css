@@ -1,0 +1,148 @@
+/*
+ * Copyright (c) 2026 PROJECT Y/O. Effect Atlas License 1.0 (effectatlas.com/license)
+ * Moonrona theme-token adaptation for CornerExpandMenu (88/9/3 semantic tokens).
+ */
+
+.wf-corner-menu-slot {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+.wf-corner-menu {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-item, 8px);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  opacity: 0.6;
+  overflow: hidden;
+  box-sizing: border-box;
+  transform-origin: top right;
+  transition:
+    opacity 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 200ms ease,
+    color 160ms ease;
+}
+
+.wf-corner-menu[data-phase='closed']:hover,
+.wf-corner-menu[data-phase='closed']:focus-within {
+  opacity: 1;
+  border-color: var(--border-subtle);
+  background: var(--bg-panel);
+  color: var(--text-primary);
+}
+
+.wf-corner-menu[data-phase='opening'],
+.wf-corner-menu[data-phase='open'],
+.wf-corner-menu[data-phase='closing'] {
+  opacity: 1;
+  border-color: var(--border-subtle);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-elevated);
+  color: var(--text-primary);
+}
+
+.wf-corner-menu__trigger {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-item, 8px);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.wf-corner-menu__trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.wf-corner-menu[data-phase='open'] .wf-corner-menu__trigger {
+  color: var(--text-secondary);
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.wf-corner-menu[data-phase='open'] .wf-corner-menu__trigger:hover {
+  background: var(--bg-panel);
+  color: var(--text-primary);
+}
+
+.wf-corner-menu__sliders {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.wf-corner-menu__close {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity, transform;
+}
+
+.wf-corner-menu__content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.wf-corner-menu__header {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 10px 40px 8px 14px;
+  border-bottom: 1px solid var(--border-hairline);
+  flex-shrink: 0;
+  will-change: transform, opacity;
+}
+
+.wf-corner-menu__body {
+  padding: 12px 14px 14px;
+  overflow-y: auto;
+  overflow-x: visible;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-corner-menu,
+  .wf-corner-menu[data-phase='open'] .wf-corner-menu__trigger {
+    transition: none;
+  }
+
+  .wf-corner-menu__sliders,
+  .wf-corner-menu__close,
+  .wf-corner-menu__header,
+  .wf-corner-menu__body {
+    will-change: auto;
+  }
+}

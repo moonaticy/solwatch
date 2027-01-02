@@ -1,0 +1,2566 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   Moonrona Bento v3.0 语义 Token 架构（88% 纯净中性面 + 9% 主交互色 + 3% 点睛辅色）
+   - 默认基线为樱落粉（sakura），全套预设与自定义配色由 resolveThemeTokens 注入
+   - 88% 纯净同色相 4 阶中性面：--bg-canvas / --bg-card / --bg-panel / --bg-panel-hover
+   - 9%  主交互色：--accent / --accent-solid / --accent-text / --accent-on-solid / --accent-soft / --accent-border
+   - 3%  点睛辅色：--highlight / --highlight-text / --highlight-soft / --highlight-border
+   ========================================================================== */
+:root {
+  color-scheme: light;
+
+  /* 88% 纯净同色相 5 阶中性面（默认：樱落粉 · 浅色） */
+  --bg-canvas: #f5f5f7;
+  --bg-card: #ffffff;
+  --bg-panel: #efeff3;
+  --bg-item: #ffffff;
+  --bg-panel-hover: #e6e6ec;
+  --bg-header: color-mix(in srgb, var(--bg-card) 88%, transparent);
+  --bg-backdrop: rgba(15, 15, 20, 0.28);
+
+  /* 现代系统无衬线与等宽代码字体栈（零外链，优先清透几何无衬线） */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text",
+    "Segoe UI", "PingFang SC", "HarmonyOS Sans SC", "MiSans",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "Cascadia Mono", "JetBrains Mono", ui-monospace, SFMono-Regular,
+    Menlo, Consolas, monospace;
+
+  --border-hairline: rgba(29, 29, 31, 0.055);
+  --border-subtle: rgba(29, 29, 31, 0.075);
+  --border-strong: rgba(29, 29, 31, 0.14);
+
+  --text-primary: #1d1d1f;
+  --text-secondary: #64646a;
+  --text-muted: #787880;
+
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.032), 0 1px 2px rgba(0, 0, 0, 0.02);
+  --shadow-elevated: 0 12px 32px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.06);
+
+  --scrollbar-thumb: rgba(29, 29, 31, 0.18);
+  --scrollbar-thumb-hover: rgba(29, 29, 31, 0.32);
+
+  /* Bento v3.0 严格同心圆角阶梯（顶层 24 / 主卡 20 / 子栏 12 / 条目 8 / 芯片 4） */
+  --radius-chip: 4px;
+  --radius-item: 8px;
+  --radius-panel: 12px;
+  --radius-card: 20px;
+  --radius-modal: 24px;
+  --radius-pill: 9999px;
+
+  /* M12 四档语义动效 Token（T1 微触控 / T2 控件状态 / T3 表面浮层 / T4 舞台编排） */
+  --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --motion-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --motion-ease-popover: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+
+  --motion-duration-micro-in: 120ms;
+  --motion-duration-micro-out: 90ms;
+  --motion-duration-state: 160ms;
+  --motion-duration-control: 220ms;
+  --motion-duration-flip: 360ms;
+  --motion-duration-enter: 220ms;
+  --motion-duration-exit: 150ms;
+  --motion-duration-collapse: 220ms;
+  --motion-duration-drawer-enter: 340ms;
+  --motion-duration-drawer-exit: 240ms;
+  --motion-duration-popover-enter: 240ms;
+  --motion-duration-popover-exit: 150ms;
+  --motion-duration-spring-check: 260ms;
+  --motion-duration-strike: 280ms;
+  --motion-duration-stage: 320ms;
+  --motion-duration-circuit-squeeze: 320ms;
+  --motion-duration-theme: 380ms;
+
+  --motion-state-change: var(--motion-duration-state) var(--motion-ease-out);
+  --motion-surface-enter: var(--motion-duration-enter) var(--motion-ease-out);
+  --motion-surface-exit: var(--motion-duration-exit) var(--motion-ease-in);
+  --motion-drawer-enter: var(--motion-duration-drawer-enter) var(--motion-ease-drawer);
+  --motion-drawer-exit: var(--motion-duration-drawer-exit) var(--motion-ease-drawer);
+  --motion-popover-enter: var(--motion-duration-popover-enter) var(--motion-ease-popover);
+  --motion-popover-exit: var(--motion-duration-popover-exit) var(--motion-ease-in);
+  --motion-spring-check: var(--motion-duration-spring-check) var(--motion-ease-spring);
+  --motion-circuit-squeeze: var(--motion-duration-circuit-squeeze) var(--motion-ease-out);
+
+  /* 9% 主交互色（色号 2 派生） */
+  --accent: #e63b70;
+  --accent-solid: #d43264;
+  --accent-solid-hover: #bd2856;
+  --accent-hover: #c92c5d;
+  --accent-text: #be2455;
+  --accent-on-solid: #ffffff;
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
+  --accent-soft-hover: color-mix(in srgb, var(--accent) 16%, transparent);
+  --accent-border: color-mix(in srgb, var(--accent) 28%, transparent);
+  --accent-ring: color-mix(in srgb, var(--accent) 22%, transparent);
+
+  /* 3% 点睛辅色（色号 3 派生） */
+  --highlight: #8e67a3;
+  --highlight-text: #734c88;
+  --highlight-soft: color-mix(in srgb, var(--highlight) 7.5%, transparent);
+  --highlight-border: color-mix(in srgb, var(--highlight) 22%, transparent);
+
+  /* M11-Phase 2：浅色模式清透语义色基础值（OKLCH 均匀清透校准）与和声锚点 */
+  --theme-harmony-tint: #a88f9a;
+  --sem-bg-alpha: 15%;
+
+  --sem-amber-raw: #e5a123;
+  --sem-amber-text-raw: #8e5600;
+  --sem-copper-raw: #b45a30;
+  --sem-copper-text-raw: #83350d;
+  --sem-gold-raw: #eeb911;
+  --sem-gold-text-raw: #8a5e00;
+  --sem-warm-raw: #ea702e;
+  --sem-warm-text-raw: #a33e09;
+  --sem-crimson-raw: #df435c;
+  --sem-crimson-text-raw: #a81e38;
+  --sem-emerald-raw: #28ab75;
+  --sem-emerald-text-raw: #0d6d48;
+  --sem-sky-raw: #249dd8;
+  --sem-sky-text-raw: #0d6491;
+  --sem-steel-raw: #4678d9;
+  --sem-steel-text-raw: #2450a6;
+  --sem-indigo-raw: #655ed9;
+  --sem-indigo-text-raw: #443ca8;
+  --sem-violet-raw: #915bd9;
+  --sem-violet-text-raw: #6936ad;
+
+  /* 语义色动态解析默认（vivid：校准后的经典辨识） */
+  --sem-amber: var(--sem-amber-raw);
+  --sem-amber-text: var(--sem-amber-text-raw);
+  --sem-copper: var(--sem-copper-raw);
+  --sem-copper-text: var(--sem-copper-text-raw);
+  --sem-gold: var(--sem-gold-raw);
+  --sem-gold-text: var(--sem-gold-text-raw);
+  --sem-warm: var(--sem-warm-raw);
+  --sem-warm-text: var(--sem-warm-text-raw);
+  --sem-crimson: var(--sem-crimson-raw);
+  --sem-crimson-text: var(--sem-crimson-text-raw);
+  --sem-emerald: var(--sem-emerald-raw);
+  --sem-emerald-text: var(--sem-emerald-text-raw);
+  --sem-sky: var(--sem-sky-raw);
+  --sem-sky-text: var(--sem-sky-text-raw);
+  --sem-steel: var(--sem-steel-raw);
+  --sem-steel-text: var(--sem-steel-text-raw);
+  --sem-indigo: var(--sem-indigo-raw);
+  --sem-indigo-text: var(--sem-indigo-text-raw);
+  --sem-violet: var(--sem-violet-raw);
+  --sem-violet-text: var(--sem-violet-text-raw);
+
+  /* 独立低饱和状态语义色（严禁错绑 --accent-text） */
+  --status-warning-bg: rgba(182, 134, 59, 0.1);
+  --status-warning-bg-hover: rgba(182, 134, 59, 0.16);
+  --status-warning-border: rgba(182, 134, 59, 0.22);
+  --status-warning-text: #7d5618;
+  --status-warning-dot: #b6863b;
+
+  --status-danger-bg: rgba(190, 74, 88, 0.1);
+  --status-danger-bg-hover: rgba(190, 74, 88, 0.16);
+  --status-danger-border: rgba(190, 74, 88, 0.22);
+  --status-danger-text: #942a3a;
+  --status-danger-dot: #be4a58;
+
+  --status-success-bg: rgba(56, 145, 108, 0.1);
+  --status-success-bg-hover: rgba(56, 145, 108, 0.16);
+  --status-success-border: rgba(56, 145, 108, 0.22);
+  --status-success-text: #1f6749;
+  --status-success-dot: #38916c;
+
+  accent-color: var(--accent);
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* 88% 纯净同色相 5 阶通透炭灰（默认：樱落粉 · 深色，L0 < L1 < L2 < L3 < Hover 严格单调抬升） */
+  --bg-canvas: #0a0a0d;
+  --bg-card: #141418;
+  --bg-panel: #1c1c22;
+  --bg-item: #23242b;
+  --bg-panel-hover: #2a2b34;
+  --bg-header: color-mix(in srgb, var(--bg-card) 88%, transparent);
+  --bg-backdrop: rgba(0, 0, 0, 0.58);
+
+  --border-hairline: rgba(245, 245, 247, 0.068);
+  --border-subtle: rgba(245, 245, 247, 0.09);
+  --border-strong: rgba(245, 245, 247, 0.16);
+
+  --text-primary: #f5f5f7;
+  --text-secondary: #b0b2ba;
+  --text-muted: #8c8e98;
+
+  /* M11-Phase 1：深色 L1 主卡与 L4 顶层弹窗/抽屉顶边克制微高光 */
+  --shadow-card:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 6px 18px rgba(0, 0, 0, 0.32),
+    0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-elevated:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 16px 40px rgba(0, 0, 0, 0.55),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+
+  --scrollbar-thumb: rgba(245, 245, 247, 0.22);
+  --scrollbar-thumb-hover: rgba(245, 245, 247, 0.36);
+
+  /* 9% 主交互色 */
+  --accent: #f472b6;
+  --accent-solid: #ba4c84;
+  --accent-solid-hover: #a63d73;
+  --accent-hover: #f994c8;
+  --accent-text: #f472b6;
+  --accent-on-solid: #ffffff;
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-soft-hover: color-mix(in srgb, var(--accent) 22%, transparent);
+  --accent-border: color-mix(in srgb, var(--accent) 34%, transparent);
+  --accent-ring: color-mix(in srgb, var(--accent) 26%, transparent);
+
+  /* 3% 点睛辅色 */
+  --highlight: #c49ad8;
+  --highlight-text: #d2aee3;
+  --highlight-soft: color-mix(in srgb, var(--highlight) 11%, transparent);
+  --highlight-border: color-mix(in srgb, var(--highlight) 26%, transparent);
+
+  /* M11-Phase 1：深色模式编辑级游戏语义色基础值 */
+  --theme-harmony-tint: #8a6c7b;
+  --sem-bg-alpha: 15%;
+
+  --sem-amber-raw: #d8ac5a;
+  --sem-amber-text-raw: #e5c07b;
+  --sem-copper-raw: #c97751;
+  --sem-copper-text-raw: #e1936f;
+  --sem-gold-raw: #f2c44a;
+  --sem-gold-text-raw: #fcd269;
+  --sem-warm-raw: #df9168;
+  --sem-warm-text-raw: #eca985;
+  --sem-crimson-raw: #df7d8b;
+  --sem-crimson-text-raw: #ec9aa5;
+  --sem-emerald-raw: #6ac29c;
+  --sem-emerald-text-raw: #88d2b1;
+  --sem-sky-raw: #6dbfe1;
+  --sem-sky-text-raw: #8fd0ea;
+  --sem-steel-raw: #7ca4e0;
+  --sem-steel-text-raw: #9bbbea;
+  --sem-indigo-raw: #9392dc;
+  --sem-indigo-text-raw: #aeade8;
+  --sem-violet-raw: #b392dc;
+  --sem-violet-text-raw: #c8aee8;
+
+  /* 深色独立低饱和状态语义色 */
+  --status-warning-bg: rgba(212, 173, 102, 0.14);
+  --status-warning-bg-hover: rgba(212, 173, 102, 0.2);
+  --status-warning-border: rgba(212, 173, 102, 0.26);
+  --status-warning-text: #e3c184;
+  --status-warning-dot: #d4ad66;
+
+  --status-danger-bg: rgba(220, 128, 138, 0.14);
+  --status-danger-bg-hover: rgba(220, 128, 138, 0.2);
+  --status-danger-border: rgba(220, 128, 138, 0.26);
+  --status-danger-text: #eca1aa;
+  --status-danger-dot: #dc808a;
+
+  --status-success-bg: rgba(110, 192, 155, 0.14);
+  --status-success-bg-hover: rgba(110, 192, 155, 0.2);
+  --status-success-border: rgba(110, 192, 155, 0.26);
+  --status-success-text: #8cd1b2;
+  --status-success-dot: #6ec09b;
+
+  accent-color: var(--accent);
+}
+
+/* 主题融合（harmonized）：通过 color-mix(in oklch, ...) 向当前主题底色/主色轻微靠拢 14–15% 色温和谐化 */
+:root[data-semantic-tone="harmonized"] {
+  --sem-bg-alpha: 12%;
+
+  --sem-amber: color-mix(in oklch, var(--sem-amber-raw) 85%, var(--theme-harmony-tint) 15%);
+  --sem-amber-text: color-mix(in oklch, var(--sem-amber-text-raw) 86%, var(--text-primary) 14%);
+  --sem-copper: color-mix(in oklch, var(--sem-copper-raw) 85%, var(--theme-harmony-tint) 15%);
+  --sem-copper-text: color-mix(in oklch, var(--sem-copper-text-raw) 86%, var(--text-primary) 14%);
+  --sem-gold: color-mix(in oklch, var(--sem-gold-raw) 85%, var(--theme-harmony-tint) 15%);
+  --sem-gold-text: color-mix(in oklch, var(--sem-gold-text-raw) 86%, var(--text-primary) 14%);
+  --sem-warm: color-mix(in oklch, var(--sem-warm-raw) 85%, var(--theme-harmony-tint) 15%);
+  --sem-warm-text: color-mix(in oklch, var(--sem-warm-text-raw) 86%, var(--text-primary) 14%);
+  --sem-crimson: color-mix(in oklch, var(--sem-crimson-raw) 85%, var(--theme-harmony-tint) 15%);
+  --sem-crimson-text: color-mix(in oklch, var(--sem-crimson-text-raw) 86%, var(--text-primary) 14%);
+  --sem-emerald: color-mix(in oklch, var(--sem-emerald-raw) 85%, var(--theme-harmony-tint) 15%);
+  --sem-emerald-text: color-mix(in oklch, var(--sem-emerald-text-raw) 86%, var(--text-primary) 14%);
+  --sem-sky: color-mix(in oklch, var(--sem-sky-raw) 85%, var(--theme-harmony-tint) 15%);
+  --sem-sky-text: color-mix(in oklch, var(--sem-sky-text-raw) 86%, var(--text-primary) 14%);
+  --sem-steel: color-mix(in oklch, var(--sem-steel-raw) 85%, var(--theme-harmony-tint) 15%);
+  --sem-steel-text: color-mix(in oklch, var(--sem-steel-text-raw) 86%, var(--text-primary) 14%);
+  --sem-indigo: color-mix(in oklch, var(--sem-indigo-raw) 85%, var(--theme-harmony-tint) 15%);
+  --sem-indigo-text: color-mix(in oklch, var(--sem-indigo-text-raw) 86%, var(--text-primary) 14%);
+  --sem-violet: color-mix(in oklch, var(--sem-violet-raw) 85%, var(--theme-harmony-tint) 15%);
+  --sem-violet-text: color-mix(in oklch, var(--sem-violet-text-raw) 86%, var(--text-primary) 14%);
+}
+
+.dark[data-semantic-tone="harmonized"] {
+  --sem-bg-alpha: 14%;
+}
+
+@layer base {
+  /* M11-Phase 1：根容器暗夜/浅色细滚动条适配，消除 Windows 暗夜下 16px 亮灰原生滚动条 */
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--bg-canvas);
+  }
+
+  @supports not (scrollbar-color: auto) {
+    html::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    html::-webkit-scrollbar-track {
+      background: var(--bg-canvas);
+    }
+
+    html::-webkit-scrollbar-thumb {
+      background-color: var(--scrollbar-thumb);
+      border-radius: 9999px;
+      border: 2px solid var(--bg-canvas);
+    }
+
+    html::-webkit-scrollbar-thumb:hover {
+      background-color: var(--scrollbar-thumb-hover);
+    }
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+  }
+
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--font-mono);
+  }
+
+  ::selection {
+    background-color: var(--accent-soft-hover);
+    color: var(--text-primary);
+  }
+
+  button:focus-visible,
+  [role="button"]:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* ==========================================================================
+   M7.4a Moonrona 高密度 Bento Grid v2.0 视觉排版规范（6 档字阶 + 胶囊三分法）
+   置于 @layer components，确保 Tailwind v4 原子类可按需无损覆写
+   ========================================================================== */
+@layer components {
+  /* 语义字阶与时间数字（统一主无衬线字体 + tabular-nums，400/600/700 三阶字重） */
+  .wf-num-lg {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.15;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wf-title-card {
+    font-size: 1.0625rem;
+    line-height: 1.25;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+
+  .wf-title-sub {
+    font-size: 0.9375rem;
+    line-height: 1.3;
+    font-weight: 700;
+  }
+
+  .wf-title-item {
+    font-size: 0.9375rem;
+    line-height: 1.35;
+    font-weight: 700;
+  }
+
+  .wf-time-row {
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wf-header-timer {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    height: 1.75rem;
+    padding-inline: 0.625rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--bg-panel);
+    border: 1px solid var(--border-hairline);
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    line-height: 1;
+    font-weight: 600;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+    corner-shape: round;
+  }
+
+  .wf-body {
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+
+  .wf-meta {
+    font-size: 0.75rem;
+    line-height: 1.3;
+  }
+
+  .wf-micro {
+    font-size: 0.6875rem;
+    line-height: 1.2;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 3 档去边框微组件规范（胶囊三分法） */
+  .wf-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 1.375rem;
+    padding-inline: 0.5rem;
+    border-radius: var(--radius-pill);
+    border: 0;
+    font-size: 0.75rem;
+    line-height: 1;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+    corner-shape: round;
+  }
+
+  .wf-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 22px;
+    padding: 0.125rem 0.5rem;
+    border-radius: var(--radius-chip);
+    border: 0;
+    font-size: 0.75rem;
+    line-height: 1.3;
+    font-weight: 400;
+    background-color: var(--bg-panel);
+    color: var(--text-secondary);
+  }
+
+  .wf-chip-highlight {
+    background-color: var(--highlight-soft);
+    color: var(--highlight-text);
+    font-weight: 600;
+  }
+
+  .wf-meta-tag {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.75rem;
+    line-height: 1;
+    font-weight: 400;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ========================================================================
+     M11-Phase 1：编辑级游戏语义色系统（支持 vivid / harmonized / minimal 三态）
+     ======================================================================== */
+  [data-sem-tone="amber"] {
+    --_sem: var(--sem-amber);
+    --_sem-text: var(--sem-amber-text);
+  }
+  [data-sem-tone="copper"] {
+    --_sem: var(--sem-copper);
+    --_sem-text: var(--sem-copper-text);
+  }
+  [data-sem-tone="gold"] {
+    --_sem: var(--sem-gold);
+    --_sem-text: var(--sem-gold-text);
+  }
+  [data-sem-tone="omnia"] {
+    --_sem: var(--sem-indigo);
+    --_sem-text: var(--sem-indigo-text);
+  }
+  [data-sem-tone="warm"],
+  [data-sem-tone="rose"] {
+    --_sem: var(--sem-warm);
+    --_sem-text: var(--sem-warm-text);
+  }
+  [data-sem-tone="crimson"] {
+    --_sem: var(--sem-crimson);
+    --_sem-text: var(--sem-crimson-text);
+  }
+  [data-sem-tone="emerald"] {
+    --_sem: var(--sem-emerald);
+    --_sem-text: var(--sem-emerald-text);
+  }
+  [data-sem-tone="sky"] {
+    --_sem: var(--sem-sky);
+    --_sem-text: var(--sem-sky-text);
+  }
+  [data-sem-tone="steel"] {
+    --_sem: var(--sem-steel);
+    --_sem-text: var(--sem-steel-text);
+  }
+  [data-sem-tone="indigo"] {
+    --_sem: var(--sem-indigo);
+    --_sem-text: var(--sem-indigo-text);
+  }
+  [data-sem-tone="violet"] {
+    --_sem: var(--sem-violet);
+    --_sem-text: var(--sem-violet-text);
+  }
+  [data-sem-tone="highlight"] {
+    --_sem: var(--highlight);
+    --_sem-text: var(--highlight-text);
+  }
+  [data-sem-tone="neutral"],
+  [data-sem-tone="slate"] {
+    --_sem: var(--text-muted);
+    --_sem-text: var(--text-secondary);
+  }
+
+  /* 语义状态胶囊（生态周期 / 遗物纪元 / 执刑官源力石 / 掉落稀有度） */
+  .wf-sem-badge {
+    background-color: color-mix(in oklch, var(--_sem) var(--sem-bg-alpha), transparent);
+    color: var(--_sem-text);
+  }
+
+  /* 全能遗物专属：克制邻近冷色虚空珍珠微光（冰蓝 → 浅薰衣草双色微渐 + 极细珍珠描边，避开彩虹灰泥） */
+  .wf-sem-badge[data-sem-tone="omnia"] {
+    background-color: transparent;
+    background-image: linear-gradient(
+      118deg,
+      color-mix(in oklch, var(--sem-sky) 14%, var(--bg-card)) 0%,
+      color-mix(in oklch, var(--sem-violet) 16%, var(--bg-card)) 100%
+    );
+    color: var(--sem-indigo-text);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--sem-indigo) 20%, transparent);
+  }
+
+  .dark .wf-sem-badge[data-sem-tone="omnia"] {
+    background-image: linear-gradient(
+      118deg,
+      color-mix(in oklch, var(--sem-sky) 17%, transparent) 0%,
+      color-mix(in oklch, var(--sem-violet) 20%, transparent) 100%
+    );
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--sem-indigo) 28%, transparent);
+  }
+
+  .wf-sem-badge[data-sem-tone="slate"],
+  .wf-sem-badge[data-sem-tone="neutral"] {
+    background-color: var(--bg-panel);
+    color: var(--text-secondary);
+  }
+
+  /* 武器「冲击」物理系专属：微冷银灰底色 + 极细内描边，与其他 6 个元素胶囊体量齐平 */
+  .wf-sem-badge[data-sem-tone="silver"] {
+    background-color: color-mix(in oklch, #64748b 13%, var(--bg-card));
+    color: #475569;
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, #64748b 20%, transparent);
+  }
+
+  .dark .wf-sem-badge[data-sem-tone="silver"] {
+    background-color: color-mix(in oklch, #94a3b8 16%, transparent);
+    color: #cbd5e1;
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, #94a3b8 24%, transparent);
+  }
+
+  [data-semantic-tone="minimal"]
+    .wf-sem-badge:not([data-sem-tone="slate"]):not([data-sem-tone="neutral"]) {
+    background-color: color-mix(in oklch, var(--text-primary) 5.5%, var(--bg-panel));
+    color: var(--text-primary);
+    gap: 0.375rem;
+  }
+
+  [data-semantic-tone="minimal"]
+    .wf-sem-badge:not([data-sem-tone="slate"]):not([data-sem-tone="neutral"]):not([data-has-dot="true"])::before {
+    content: "";
+    inline-size: 6px;
+    block-size: 6px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+    background-color: var(--_sem);
+  }
+
+  [data-semantic-tone="minimal"] .wf-sem-badge[data-sem-tone="omnia"] {
+    background-image: none;
+    box-shadow: none;
+  }
+
+  [data-semantic-tone="minimal"]
+    .wf-sem-badge[data-sem-tone="omnia"]:not([data-has-dot="true"])::before {
+    background-color: transparent;
+    background-image: linear-gradient(135deg, var(--sem-sky), var(--sem-violet));
+  }
+
+  /* 周期进度条填充（统一 6px 真圆角，消除 3px 高分屏亚像素粗细不均） */
+  .wf-sem-bar {
+    background-color: var(--_sem);
+    corner-shape: round;
+  }
+
+  [data-semantic-tone="minimal"] .wf-sem-bar {
+    background-color: color-mix(in oklch, var(--_sem) 54%, var(--text-muted));
+  }
+
+  /* 6px 语义微色点（武器元素 / 执刑官源力石） */
+  .wf-sem-dot {
+    background-color: var(--_sem);
+  }
+
+  /* 语义文字与遗物图标（minimal 态回归中性次级色，由邻近 6px 微点承载辨识） */
+  .wf-sem-text {
+    color: var(--_sem-text);
+  }
+
+  [data-semantic-tone="minimal"] .wf-sem-text {
+    color: var(--text-secondary);
+  }
+
+  /* 开放世界净底状态胶囊（1-B：--bg-card 净底 + 6px 清晰生态色点 + --text-primary 清晰文字） */
+  .wf-world-badge {
+    gap: 0.375rem;
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--border-hairline);
+  }
+
+  .wf-world-badge::before {
+    content: "";
+    inline-size: 6px;
+    block-size: 6px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+    background-color: var(--_sem);
+    transition: background-color 260ms var(--motion-ease-out);
+  }
+
+  .wf-world-badge[data-sem-tone="slate"],
+  .wf-world-badge[data-sem-tone="neutral"] {
+    color: var(--text-secondary);
+  }
+
+  .wf-world-badge[data-sem-tone="slate"]::before,
+  .wf-world-badge[data-sem-tone="neutral"]::before {
+    background-color: var(--text-muted);
+  }
+
+  [data-semantic-tone="minimal"]
+    .wf-world-badge:not([data-sem-tone="slate"]):not([data-sem-tone="neutral"])::before {
+    background-color: color-mix(in oklch, var(--_sem) 76%, var(--text-muted));
+  }
+
+  /* M12：临近切换（< 5 分钟）克制低频呼吸提示，直接作用于现有 6px 生态色点或裂缝微点（防双圆点） */
+  .wf-urgent-dot {
+    display: inline-block;
+    inline-size: 5px;
+    block-size: 5px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+    background-color: var(--sem-warm);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .wf-world-badge[data-urgent="true"]::before,
+    .wf-urgent-dot {
+      animation: wf-urgent-breathe 2.4s ease-in-out infinite;
+    }
+  }
+
+  /* M12：左侧目录栏共享滑动高亮指示条 */
+  .wf-toc-indicator {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    z-index: 0;
+    border-radius: var(--radius-item);
+    background-color: var(--accent-soft);
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .wf-toc-indicator::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    height: 16px;
+    width: 2.5px;
+    transform: translateY(-50%);
+    border-radius: 9999px;
+    background-color: var(--accent);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .wf-toc-indicator[data-animated="true"] {
+      transition:
+        transform 240ms var(--motion-ease-out),
+        height 240ms var(--motion-ease-out),
+        opacity 160ms var(--motion-ease-out);
+    }
+  }
+
+  /* 全站 13 卡统一主题主色矢量图标盒（2-A 微光浅浮雕徽章盒 + 2-B minimal 净底主色标 + 160ms 悬停微反馈） */
+  .wf-module-icon-box[data-vector="true"] {
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--accent) 13%, var(--bg-card)) 0%,
+      color-mix(in oklch, var(--accent) 5%, var(--bg-card)) 100%
+    );
+    color: var(--accent-text);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.6),
+      inset 0 0 0 1px color-mix(in oklch, var(--accent) 18%, transparent);
+    transition:
+      background-color 160ms var(--motion-ease-out),
+      box-shadow 160ms var(--motion-ease-out),
+      color 160ms var(--motion-ease-out);
+  }
+
+  .dark .wf-module-icon-box[data-vector="true"] {
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--accent) 18%, var(--bg-panel)) 0%,
+      color-mix(in oklch, var(--accent) 8%, var(--bg-panel)) 100%
+    );
+    color: var(--accent);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.09),
+      inset 0 0 0 1px color-mix(in oklch, var(--accent) 24%, transparent);
+  }
+
+  .wf-module-icon-box[data-vector="true"] svg {
+    transition: transform 160ms var(--motion-ease-out);
+  }
+
+  .wf-card-header:hover .wf-module-icon-box[data-vector="true"],
+  .wf-module-icon-box[data-vector="true"]:hover {
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--accent) 18%, var(--bg-card)) 0%,
+      color-mix(in oklch, var(--accent) 8%, var(--bg-card)) 100%
+    );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.72),
+      inset 0 0 0 1px color-mix(in oklch, var(--accent) 28%, transparent);
+  }
+
+  .dark .wf-card-header:hover .wf-module-icon-box[data-vector="true"],
+  .dark .wf-module-icon-box[data-vector="true"]:hover {
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--accent) 24%, var(--bg-panel)) 0%,
+      color-mix(in oklch, var(--accent) 11%, var(--bg-panel)) 100%
+    );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.13),
+      inset 0 0 0 1px color-mix(in oklch, var(--accent) 34%, transparent);
+  }
+
+  .wf-card-header:hover .wf-module-icon-box[data-vector="true"] svg,
+  .wf-module-icon-box[data-vector="true"]:hover svg {
+    transform: scale(1.06);
+  }
+
+  /* 极简低噪（minimal）自动联动 2-B：去除彩色填充底盒，回归净底框 + 主色/墨色矢量图标 */
+  [data-semantic-tone="minimal"] .wf-module-icon-box[data-vector="true"] {
+    background-image: none;
+    background-color: var(--bg-panel);
+    color: var(--accent-text);
+    box-shadow: inset 0 0 0 1px var(--border-hairline);
+  }
+
+  .dark[data-semantic-tone="minimal"] .wf-module-icon-box[data-vector="true"] {
+    color: var(--accent);
+  }
+
+  [data-semantic-tone="minimal"] .wf-card-header:hover .wf-module-icon-box[data-vector="true"],
+  [data-semantic-tone="minimal"] .wf-module-icon-box[data-vector="true"]:hover {
+    background-image: none;
+    background-color: var(--bg-panel-hover);
+    box-shadow: inset 0 0 0 1px var(--border-subtle);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wf-module-icon-box[data-vector="true"],
+    .wf-module-icon-box[data-vector="true"] svg {
+      transition: none;
+    }
+
+    .wf-card-header:hover .wf-module-icon-box[data-vector="true"] svg,
+    .wf-module-icon-box[data-vector="true"]:hover svg {
+      transform: none;
+    }
+  }
+
+  /* 独立低饱和状态徽标（内置奖励 / 奖励缓存 / 缺词条 / 手动更新） */
+  .wf-status-warning-pill {
+    background-color: var(--status-warning-bg);
+    color: var(--status-warning-text);
+  }
+
+  .wf-status-warning-pill:hover {
+    background-color: var(--status-warning-bg-hover);
+  }
+
+  /* 独立低饱和告警横条（离线快照 / 词典降级 / 平原待同步） */
+  .wf-status-warning-banner {
+    border-color: var(--status-warning-border);
+    background-color: var(--status-warning-bg);
+    color: var(--status-warning-text);
+  }
+}
+
+/* 区域赏金三子栏括号副标：按各子栏容器实际宽度整段自适应显隐（零半截省略号、绝不挤压右侧派系徽章与筛选按钮） */
+.wf-area-sub-panel {
+  container-type: inline-size;
+}
+
+.wf-area-sub-subtitle {
+  display: none;
+}
+
+@container (min-width: 310px) {
+  .wf-area-sub-subtitle[data-sub="zariman"] {
+    display: inline;
+  }
+}
+
+@container (min-width: 332px) {
+  .wf-area-sub-subtitle[data-sub="sanctum"] {
+    display: inline;
+  }
+}
+
+@container (min-width: 288px) {
+  .wf-area-sub-subtitle[data-sub="hex"] {
+    display: inline;
+  }
+}
+
+/* 原生模态 <dialog> 滚动隔离（遵循 Modern Web Guidance 规范，不在 body 上切换 overflow:hidden 防抖动） */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* 右侧设置抽屉 <dialog>（面板滑入/滑出由 SettingsDrawer.tsx useLayoutEffect + Web Animations API 精确驱动，零闪跳、零弹跳） */
+.wf-settings-dialog {
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+.wf-settings-dialog::backdrop {
+  background: var(--bg-backdrop);
+  opacity: 0;
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wf-settings-dialog[data-state="open"]::backdrop {
+  opacity: 1;
+  transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wf-settings-dialog[data-backdrop-clear="true"]::backdrop {
+  opacity: 0;
+  transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@starting-style {
+  .wf-settings-dialog[data-state="open"]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-settings-dialog::backdrop,
+  .wf-settings-dialog[data-state="open"]::backdrop,
+  .wf-settings-dialog[data-backdrop-clear="true"]::backdrop {
+    transition: none;
+  }
+}
+
+/* 就近锚定原生确认弹窗（位于 Top Layer 浮于 SettingsDrawer 之上，极轻遮罩、纯垂直微滑淡入、静止态零 transform） */
+.wf-anchored-confirm-dialog {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  color: var(--text-primary);
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    display 180ms,
+    overlay 180ms;
+  transition-behavior: allow-discrete;
+}
+
+.wf-anchored-confirm-dialog[data-placement="bottom"] {
+  transform: translateY(-6px);
+}
+
+.wf-anchored-confirm-dialog[open] {
+  display: block;
+  opacity: 1;
+  transform: none;
+}
+
+.wf-anchored-confirm-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.15);
+  opacity: 0;
+  transition:
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    display 180ms,
+    overlay 180ms;
+  transition-behavior: allow-discrete;
+}
+
+.wf-anchored-confirm-dialog[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .wf-anchored-confirm-dialog[open] {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  .wf-anchored-confirm-dialog[open][data-placement="bottom"] {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  .wf-anchored-confirm-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-anchored-confirm-dialog,
+  .wf-anchored-confirm-dialog[data-placement="bottom"] {
+    transform: none;
+    transition: none;
+  }
+
+  .wf-anchored-confirm-dialog::backdrop {
+    transition: none;
+  }
+}
+
+/* 原生居中模态 <dialog>（M12 受控双阶段入场 220ms / 离场 150ms，静止态零 transform） */
+.wf-center-dialog {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  width: min(960px, calc(100vw - 2rem));
+  max-width: min(960px, calc(100vw - 2rem));
+  max-height: min(84vh, 780px);
+  overflow: visible;
+  color: var(--text-primary);
+  opacity: 0;
+  transform: translateY(6px) scale(0.975);
+  transition:
+    opacity var(--motion-surface-exit),
+    transform var(--motion-surface-exit);
+}
+
+.wf-center-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.wf-center-dialog[data-state="open"] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--motion-surface-enter),
+    transform var(--motion-surface-enter);
+}
+
+.wf-center-dialog::backdrop {
+  background: var(--bg-backdrop);
+  backdrop-filter: blur(3px);
+  opacity: 0;
+  transition: opacity var(--motion-surface-exit);
+}
+
+.wf-center-dialog[data-state="open"]::backdrop {
+  opacity: 1;
+  transition: opacity var(--motion-surface-enter);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-center-dialog,
+  .wf-center-dialog[data-state="open"] {
+    transform: none;
+    transition: opacity 110ms ease-out;
+  }
+
+  .wf-center-dialog::backdrop,
+  .wf-center-dialog[data-state="open"]::backdrop {
+    transition: opacity 110ms ease-out;
+  }
+}
+
+/* react-grid-layout 拖拽占位框覆盖（4px 网格 + 子项 pb-4，内部伪元素精准扣除 16px 底距匹配卡片真实高度） */
+.react-grid-item.react-grid-placeholder {
+  background: transparent !important;
+  border: 0 !important;
+  opacity: 1 !important;
+}
+
+.react-grid-item.react-grid-placeholder::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 16px 0;
+  background: var(--accent-soft);
+  border: 2px dashed var(--accent-border);
+  border-radius: var(--radius-card);
+  box-sizing: border-box;
+}
+
+/* 卡片右上角 CornerExpandMenu 展开/动画期间，临时提升外层网格项层级并放开裁切，确保矮卡（如 112px 极简打卡态）丝滑向下伸出 */
+.react-grid-item:has([data-corner-menu-active='true']) {
+  z-index: 40 !important;
+  overflow: visible !important;
+}
+
+/* 同行对齐浏览态下卡片右上角菜单展开时同步提升所在单元格层级 */
+.wf-row-align-cell:has([data-corner-menu-active='true']) {
+  position: relative;
+  z-index: 40;
+}
+
+/* 编辑态外框改用伪元素绘制，保持 1px 真实 border 不变，彻底消除卡片内部 2px 形变与抖动 */
+.wf-grid-editing .wf-card-editable {
+  position: relative;
+}
+
+.wf-grid-editing .wf-card-editable::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: var(--radius-card);
+  border: 2px solid var(--border-subtle);
+  pointer-events: none;
+  z-index: 25;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.wf-grid-editing .wf-card-editable:hover::before {
+  border: 2px dashed var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.wf-grid-editing .wf-card-editable:hover {
+  box-shadow: var(--shadow-elevated);
+}
+
+.wf-grid-editing .react-grid-item.react-draggable-dragging .wf-card-editable::before {
+  border: 2px dashed var(--accent);
+  box-shadow: 0 0 0 5px var(--accent-ring);
+}
+
+.wf-grid-editing .react-grid-item.react-draggable-dragging .wf-card-editable {
+  box-shadow: var(--shadow-elevated);
+}
+
+@keyframes wf-edit-pill-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wf-edit-pill-in {
+    animation: wf-edit-pill-fade-in 160ms var(--motion-ease-out) both;
+  }
+}
+
+/* M11-Phase 2：编辑态提亮卡片内部次级控件与裂缝分类数字，避免 disabled 叠加透明度导致浅灰叠浅灰 */
+.wf-grid-editing .wf-card-editable .rubber-segment[aria-disabled='true'] {
+  opacity: 0.9;
+}
+
+.wf-grid-editing
+  .wf-card-editable
+  .rubber-segment[aria-disabled='true']
+  .rubber-segment__item:disabled {
+  opacity: 0.84;
+}
+
+.wf-grid-editing
+  .wf-card-editable
+  .rubber-segment[aria-disabled='true']
+  .rubber-segment__item[aria-selected='true']:disabled,
+.wf-grid-editing
+  .wf-card-editable
+  .rubber-segment[aria-disabled='true']
+  .rubber-segment__item[aria-checked='true']:disabled {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-grid-editing .wf-card-editable::before {
+    transition-duration: 0.01ms;
+  }
+}
+
+/* 编辑态下支持右下角 se + 上/下/左/右四边 5 向调整拉伸；锁定态彻底隐藏；同行对齐编辑态开放 e/w/s/se，仅隐藏顶边 n */
+.wf-grid-locked .react-grid-item > .react-resizable-handle {
+  display: none !important;
+}
+
+.wf-grid-row-align .react-grid-item > .react-resizable-handle-n {
+  display: none !important;
+}
+
+/* 同行对齐下悬停/拖动任一卡片底边或右下角时，同步点亮同行兄弟底边联动提示线 */
+.wf-grid-row-align .react-grid-item[data-row-resize-peer="true"] .wf-card-editable::after {
+  content: "";
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: -2px;
+  height: 3px;
+  border-radius: 9999px;
+  background-color: var(--accent);
+  opacity: 0.78;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.wf-grid-editing .react-grid-item > .react-resizable-handle {
+  opacity: 1;
+  background-image: none;
+  z-index: 15;
+  transform: none;
+}
+
+/* 右下角主拉伸手柄（贴合卡片真实底边，避开 pb-4 的 16px 卡间底距） */
+.wf-grid-editing .react-grid-item > .react-resizable-handle-se {
+  width: 24px;
+  height: 24px;
+  right: 0;
+  bottom: 16px;
+  cursor: se-resize;
+}
+
+.wf-grid-editing .react-grid-item > .react-resizable-handle-se::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  border-bottom-right-radius: 5px;
+  opacity: 0.65;
+  transition: opacity 150ms ease, border-color 150ms ease;
+}
+
+.wf-grid-editing .react-grid-item > .react-resizable-handle-se:hover::after {
+  border-color: var(--accent-hover);
+  opacity: 1;
+}
+
+/* 上 / 下边缘 8px 无干扰隐形热区，悬停浮现极细 --accent 胶囊指示条 */
+.wf-grid-editing .react-grid-item > .react-resizable-handle-n,
+.wf-grid-editing .react-grid-item > .react-resizable-handle-s {
+  left: 24px;
+  right: 24px;
+  width: auto;
+  height: 8px;
+  margin-left: 0;
+  cursor: ns-resize;
+}
+
+.wf-grid-editing .react-grid-item > .react-resizable-handle-n {
+  top: -2px;
+  bottom: auto;
+}
+
+.wf-grid-editing .react-grid-item > .react-resizable-handle-s {
+  bottom: 14px;
+  top: auto;
+}
+
+.wf-grid-editing .react-grid-item > .react-resizable-handle-n::after,
+.wf-grid-editing .react-grid-item > .react-resizable-handle-s::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 36px;
+  height: 3px;
+  border: 0;
+  border-radius: 9999px;
+  background-color: var(--accent);
+  transform: translate(-50%, -50%) scaleX(0.75);
+  opacity: 0;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.wf-grid-editing .react-grid-item > .react-resizable-handle-n:hover::after,
+.wf-grid-editing .react-grid-item > .react-resizable-handle-s:hover::after,
+.wf-grid-editing .react-grid-item > .react-resizable-handle-n:active::after,
+.wf-grid-editing .react-grid-item > .react-resizable-handle-s:active::after {
+  opacity: 1;
+  transform: translate(-50%, -50%) scaleX(1);
+}
+
+/* 左 / 右边缘 8px 无干扰隐形热区，悬停浮现极细 --accent 胶囊指示条（底边扣除 16px 卡间距） */
+.wf-grid-editing .react-grid-item > .react-resizable-handle-e,
+.wf-grid-editing .react-grid-item > .react-resizable-handle-w {
+  top: 24px;
+  bottom: 40px;
+  height: auto;
+  width: 8px;
+  margin-top: 0;
+  cursor: ew-resize;
+}
+
+.wf-grid-editing .react-grid-item > .react-resizable-handle-e {
+  right: -2px;
+  left: auto;
+}
+
+.wf-grid-editing .react-grid-item > .react-resizable-handle-w {
+  left: -2px;
+  right: auto;
+}
+
+.wf-grid-editing .react-grid-item > .react-resizable-handle-e::after,
+.wf-grid-editing .react-grid-item > .react-resizable-handle-w::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 36px;
+  border: 0;
+  border-radius: 9999px;
+  background-color: var(--accent);
+  transform: translate(-50%, -50%) scaleY(0.75);
+  opacity: 0;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.wf-grid-editing .react-grid-item > .react-resizable-handle-e:hover::after,
+.wf-grid-editing .react-grid-item > .react-resizable-handle-w:hover::after,
+.wf-grid-editing .react-grid-item > .react-resizable-handle-e:active::after,
+.wf-grid-editing .react-grid-item > .react-resizable-handle-w:active::after {
+  opacity: 1;
+  transform: translate(-50%, -50%) scaleY(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-grid-editing .react-grid-item > .react-resizable-handle-se::after,
+  .wf-grid-editing .react-grid-item > .react-resizable-handle-n::after,
+  .wf-grid-editing .react-grid-item > .react-resizable-handle-s::after,
+  .wf-grid-editing .react-grid-item > .react-resizable-handle-e::after,
+  .wf-grid-editing .react-grid-item > .react-resizable-handle-w::after {
+    transition: none;
+  }
+
+  .wf-grid-editing .react-grid-item > .react-resizable-handle-se:hover::after {
+    transform: none;
+  }
+}
+
+/* 卡片内部轻量滚动条（遵循 Modern Web Guidance：标准 scrollbar-color + @supports not 兜底，不动画化 scrollbar-color） */
+.wf-scroll-area {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+/* 编辑态下卡片内部处于不可交互拖拽态，隐藏冗余滚动条轨道，仅保留边缘渐隐提示折叠 */
+.wf-grid-editing .wf-scroll-area {
+  scrollbar-width: none;
+}
+
+.wf-grid-editing .wf-scroll-area::-webkit-scrollbar {
+  display: none;
+}
+
+@supports not (scrollbar-color: auto) {
+  .wf-scroll-area {
+    scrollbar-width: auto;
+  }
+
+  .wf-scroll-area::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .wf-scroll-area::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .wf-scroll-area::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+
+  .wf-scroll-area::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+  }
+}
+
+/* 滚动列表动态边缘渐隐遮罩（仅在 data-fade-top / data-fade-bottom="true" 时柔和渐隐 24px，末行滚到底部自动关闭） */
+@property --wf-fade-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --wf-fade-bottom {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.wf-scroll-fade {
+  --wf-fade-top: 0px;
+  --wf-fade-bottom: 0px;
+}
+
+.wf-scroll-fade[data-fade-top="true"] {
+  --wf-fade-top: 24px;
+}
+
+.wf-scroll-fade[data-fade-bottom="true"] {
+  --wf-fade-bottom: 24px;
+}
+
+.wf-scroll-fade[data-fade-top="true"],
+.wf-scroll-fade[data-fade-bottom="true"] {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    black var(--wf-fade-top),
+    black calc(100% - var(--wf-fade-bottom)),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    black var(--wf-fade-top),
+    black calc(100% - var(--wf-fade-bottom)),
+    transparent 100%
+  );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wf-scroll-fade {
+    transition:
+      --wf-fade-top 180ms ease-out,
+      --wf-fade-bottom 180ms ease-out;
+  }
+}
+
+/* 原生音量滑块（WebKit 与 Firefox 伪元素独立声明 + 绑定 --accent 与深浅画布语义色） */
+.wf-range-slider {
+  --slider-track-size: 0.375rem;
+  --slider-thumb-size: 1rem;
+  --slider-track-color: var(--border-strong);
+  --slider-fill-color: var(--accent);
+  --slider-progress: 70%;
+
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: 100%;
+  block-size: 1.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.wf-range-slider:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.wf-range-slider:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 0.375rem;
+}
+
+.wf-range-slider::-webkit-slider-runnable-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    var(--slider-fill-color) var(--slider-progress),
+    var(--slider-track-color) var(--slider-progress)
+  );
+}
+
+.wf-range-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  margin-block-start: calc(
+    (var(--slider-track-size) - var(--slider-thumb-size)) / 2
+  );
+  border: 2px solid var(--bg-card);
+  border-radius: 50%;
+  background: var(--slider-fill-color);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+}
+
+.wf-range-slider::-moz-range-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: 9999px;
+  background: var(--slider-track-color);
+}
+
+.wf-range-slider::-moz-range-progress {
+  block-size: var(--slider-track-size);
+  border-radius: 9999px;
+  background: var(--slider-fill-color);
+}
+
+.wf-range-slider::-moz-range-thumb {
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  border: 2px solid var(--bg-card);
+  border-radius: 50%;
+  background: var(--slider-fill-color);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+}
+
+/* M12：明暗主题切换 View Transitions 圆形径向扩散 & 降级同帧无残影切换 */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+.wf-theme-switching,
+.wf-theme-switching *,
+.wf-theme-switching *::before,
+.wf-theme-switching *::after {
+  transition: none !important;
+}
+
+/* 顶栏日食弯月主题图标动效（M12：与 View Transition 380ms 节奏同步，SVG <mask> 真透明镂空） */
+.wf-theme-eclipse-svg {
+  display: block;
+  overflow: visible;
+}
+
+.wf-theme-eclipse-cutout {
+  transform-box: fill-box;
+  transform-origin: top right;
+  transform: scale(0);
+  transition: transform var(--motion-duration-theme) var(--motion-ease-out);
+}
+
+.wf-theme-eclipse-svg[data-dark="true"] .wf-theme-eclipse-cutout {
+  transform: scale(1);
+}
+
+.wf-theme-eclipse-sun,
+.wf-theme-eclipse-moon {
+  transition: opacity var(--motion-duration-theme) var(--motion-ease-out);
+}
+
+.wf-theme-eclipse-sun {
+  opacity: 1;
+}
+
+.wf-theme-eclipse-moon {
+  opacity: 0;
+}
+
+.wf-theme-eclipse-svg[data-dark="true"] .wf-theme-eclipse-sun {
+  opacity: 0;
+}
+
+.wf-theme-eclipse-svg[data-dark="true"] .wf-theme-eclipse-moon {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-theme-eclipse-cutout,
+  .wf-theme-eclipse-sun,
+  .wf-theme-eclipse-moon {
+    transition-duration: 0.01ms;
+  }
+}
+
+/* ==========================================================================
+   M5.1.5 / M12 卡片栏内轻浮层、页签/生态淡切与微交互动效
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  .wf-card-popover[data-state="open"] {
+    animation: wf-card-popover-in 200ms var(--motion-ease-popover) both;
+  }
+
+  .wf-card-popover[data-state="closing"] {
+    animation: wf-card-popover-out var(--motion-duration-exit) var(--motion-ease-in) both;
+  }
+
+  .wf-list-fade-in,
+  .wf-tab-fade,
+  .wf-world-ecology-fade {
+    animation: wf-list-fade-up 150ms var(--motion-ease-out) both;
+  }
+
+  .wf-sync-highlight {
+    animation: wf-sync-glow 1050ms var(--motion-ease-out) both;
+  }
+}
+
+@keyframes wf-urgent-breathe {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.42;
+    transform: scale(0.84);
+  }
+}
+
+@keyframes wf-card-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-5px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes wf-card-popover-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.975);
+  }
+}
+
+@keyframes wf-list-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wf-sync-glow {
+  0% {
+    color: var(--accent-text);
+    background-color: var(--accent-soft);
+  }
+  30% {
+    color: var(--accent-text);
+    background-color: var(--accent-soft);
+  }
+  100% {
+    color: inherit;
+    background-color: transparent;
+  }
+}
+
+/* 柔和的展开/收起高度过渡（基于 CSS Grid 0fr -> 1fr，跨全浏览器无抖动） */
+.wf-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.wf-collapse[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wf-collapse {
+    transition:
+      grid-template-rows var(--motion-duration-collapse) var(--motion-ease-out),
+      opacity 180ms var(--motion-ease-out);
+  }
+}
+
+.wf-collapse-inner {
+  overflow: hidden;
+  min-block-size: 0;
+}
+
+/* ==========================================================================
+   DawnUI Skeleton Load 斜向扫光骨架与数据就绪平滑浮现（适配双主题 Token）
+   ========================================================================== */
+.wf-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--bg-panel);
+}
+
+.wf-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in srgb, var(--bg-card) 72%, transparent) 50%,
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+.dark .wf-skeleton::after {
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in srgb, var(--text-primary) 9%, transparent) 50%,
+    transparent 70%
+  );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wf-skeleton::after {
+    animation: wf-skeleton-shimmer 1.2s infinite;
+  }
+
+  .wf-content-fade-up {
+    animation: wf-content-fade-up-in 240ms var(--motion-ease-out) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-content-fade-up {
+    animation: wf-content-fade-only 140ms ease-out both;
+  }
+}
+
+@keyframes wf-skeleton-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes wf-content-fade-up-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wf-content-fade-only {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ==========================================================================
+   DawnUI Chip Select 通用标签胶囊选择动效（全站复用于 <SelectChip />）
+   ========================================================================== */
+/* 确保全站纯半圆胶囊与开关轨道在 Edge/Chromium 下始终为标准圆形端头（不受超椭圆特性影响） */
+.rounded-full,
+.wf-select-chip,
+.wf-flip-switch,
+.wf-flip-knob {
+  corner-shape: round;
+}
+
+.wf-select-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 0;
+  background-color: var(--bg-panel);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  user-select: none;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-state-change),
+    box-shadow var(--motion-state-change),
+    color var(--motion-state-change),
+    opacity var(--motion-state-change);
+}
+
+.wf-select-chip:hover:not(:disabled):not([aria-pressed="true"]) {
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+  background-color: var(--bg-panel-hover);
+  color: var(--text-primary);
+}
+
+.wf-select-chip[aria-pressed="true"] {
+  background-color: var(--accent-solid);
+  box-shadow: none;
+  color: var(--accent-on-solid);
+}
+
+.wf-select-chip[aria-pressed="true"]:hover:not(:disabled) {
+  background-color: var(--accent-solid-hover);
+  box-shadow: none;
+}
+
+.wf-select-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.wf-select-chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
+}
+
+.wf-select-chip-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0;
+  margin-right: 0;
+  opacity: 0;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.wf-select-chip[aria-pressed="true"] .wf-select-chip-check {
+  width: 12px;
+  margin-right: 4px;
+  opacity: 1;
+}
+
+.wf-select-chip[data-size="sm"][aria-pressed="true"] .wf-select-chip-check {
+  width: 10px;
+  margin-right: 3px;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wf-select-chip-check {
+    transition:
+      width var(--motion-spring-check),
+      margin-right var(--motion-spring-check),
+      opacity 180ms var(--motion-ease-out);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-select-chip {
+    transition: none;
+  }
+
+  .wf-select-chip-check {
+    transition: opacity 0.12s ease;
+  }
+}
+
+/* ==========================================================================
+   DawnUI Ghost Complete 幽灵补全淡入与左起扫色动效（适配浅/深双主题 Token）
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  .wf-ghost-suffix {
+    animation: wf-ghost-fade-in 140ms ease-out both;
+  }
+
+  .wf-ghost-sweep {
+    background: linear-gradient(
+      90deg,
+      var(--text-primary) 0%,
+      var(--text-primary) 44%,
+      var(--text-muted) 56%,
+      var(--text-muted) 100%
+    );
+    background-size: 240% 100%;
+    background-position: 100% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: wf-ghost-swp 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-ghost-sweep {
+    color: var(--text-primary);
+  }
+}
+
+@keyframes wf-ghost-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes wf-ghost-swp {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+
+/* ==========================================================================
+   DawnUI Flip Knob 3D 硬币翻面开关（全站复用于 <FlipSwitch />）
+   ========================================================================== */
+.wf-flip-switch {
+  --flip-track-w: 42px;
+  --flip-track-h: 24px;
+  --flip-pad: 4px;
+  --flip-knob-size: 16px;
+  --flip-shift: 18px;
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  inline-size: var(--flip-track-w);
+  block-size: var(--flip-track-h);
+  padding: var(--flip-pad);
+  border: 0;
+  border-radius: 9999px;
+  background-color: var(--bg-panel-hover);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+  perspective: 140px;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-duration-control) var(--motion-ease-out),
+    box-shadow var(--motion-duration-control) var(--motion-ease-out),
+    opacity var(--motion-state-change);
+}
+
+.wf-flip-switch[data-size="sm"] {
+  --flip-track-w: 36px;
+  --flip-track-h: 20px;
+  --flip-pad: 3px;
+  --flip-knob-size: 14px;
+  --flip-shift: 16px;
+}
+
+.wf-flip-switch[aria-checked="true"] {
+  background-color: var(--accent-solid);
+  box-shadow: none;
+}
+
+.wf-flip-switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.wf-flip-switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.wf-flip-knob {
+  position: relative;
+  display: block;
+  inline-size: var(--flip-knob-size);
+  block-size: var(--flip-knob-size);
+  border-radius: 9999px;
+  transform-style: preserve-3d;
+  transform: translateX(0) rotateY(0deg);
+  transition: transform var(--motion-duration-flip) cubic-bezier(0.34, 1.35, 0.56, 1);
+  pointer-events: none;
+}
+
+.wf-flip-switch[aria-checked="true"] .wf-flip-knob {
+  transform: translateX(var(--flip-shift)) rotateY(180deg);
+}
+
+.wf-flip-knob-front,
+.wf-flip-knob-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+/* 关闭态正面：空心圆环 */
+.wf-flip-knob-front {
+  box-shadow: inset 0 0 0 2px var(--text-secondary);
+}
+
+/* 开启态背面：自动反色实心圆点 */
+.wf-flip-knob-back {
+  transform: rotateY(180deg);
+  background-color: var(--accent-on-solid);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+}
+
+/* 减弱动效：跳过 3D rotateY 翻转，改为平滑直线位移与淡切 */
+@media (prefers-reduced-motion: reduce) {
+  .wf-flip-switch {
+    transition:
+      background-color 0.2s ease,
+      box-shadow 0.2s ease,
+      opacity 0.2s ease;
+  }
+
+  .wf-flip-knob {
+    transform-style: flat;
+    transform: translateX(0);
+    transition: transform 0.18s ease;
+  }
+
+  .wf-flip-switch[aria-checked="true"] .wf-flip-knob {
+    transform: translateX(var(--flip-shift));
+  }
+
+  .wf-flip-knob-front {
+    opacity: 1;
+    transition: opacity 0.15s ease;
+  }
+
+  .wf-flip-knob-back {
+    transform: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  .wf-flip-switch[aria-checked="true"] .wf-flip-knob-front {
+    opacity: 0;
+  }
+
+  .wf-flip-switch[aria-checked="true"] .wf-flip-knob-back {
+    opacity: 1;
+  }
+}
+
+/* ==========================================================================
+   DawnUI Drag Reorder 纵向拖动排序与过半弹性让位（全站复用于 <DragReorderList />）
+   ========================================================================== */
+.wf-drag-item {
+  position: relative;
+  will-change: transform;
+}
+
+.wf-drag-item[data-drag-role="sibling"] {
+  transition: transform 0.35s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.wf-drag-item[data-drag-role="dragging"] {
+  z-index: 30;
+  transition:
+    box-shadow 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.wf-drag-item[data-drag-role="settling"] {
+  z-index: 30;
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s ease,
+    border-color 0.22s ease,
+    background-color 0.22s ease;
+}
+
+.wf-drag-item-lifted {
+  background-color: var(--bg-card) !important;
+  border-color: var(--accent-border) !important;
+  box-shadow: var(--shadow-elevated);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-drag-item[data-drag-role="sibling"],
+  .wf-drag-item[data-drag-role="dragging"],
+  .wf-drag-item[data-drag-role="settling"] {
+    transition: none;
+  }
+}
+
+/* 弹性勾选框：线框平滑过渡为 var(--accent) 实心底色，内部白色 SVG 对勾弹簧弹出 */
+.wf-elastic-check-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  flex-shrink: 0;
+  border-radius: var(--radius-chip);
+  border: 1.75px solid color-mix(in srgb, var(--text-secondary) 44%, transparent);
+  background-color: var(--bg-card);
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease;
+}
+
+label:hover > span > .wf-elastic-check-box,
+button:hover .wf-elastic-check-box,
+[role="button"]:hover .wf-elastic-check-box,
+.wf-elastic-check-box:hover {
+  border-color: var(--accent-border);
+}
+
+.wf-elastic-check-box[data-checked="true"],
+.wf-elastic-check-input:checked + .wf-elastic-check-box {
+  border-color: var(--accent-solid);
+  background-color: var(--accent-solid);
+}
+
+.wf-elastic-check-input:focus-visible + .wf-elastic-check-box {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.wf-elastic-check-svg {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  color: var(--accent-on-solid);
+  transform: scale(0);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wf-elastic-check-svg {
+    transition:
+      transform var(--motion-spring-check),
+      opacity var(--motion-state-change);
+  }
+}
+
+.wf-elastic-check-box[data-checked="true"] .wf-elastic-check-svg,
+.wf-elastic-check-input:checked + .wf-elastic-check-box .wf-elastic-check-svg {
+  transform: scale(1);
+  opacity: 1;
+}
+
+/* 弹性文字划线：M12 微错峰两拍（先对勾弹出，45ms 后左起 280ms 利落划出删除线；取消勾选 0ms 即刻收回） */
+.wf-elastic-strike {
+  position: relative;
+  display: inline-block;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+  transition: color var(--motion-duration-control) var(--motion-ease-out);
+}
+
+.wf-elastic-strike::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 50%;
+  block-size: 1.5px;
+  background-color: var(--text-muted);
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wf-elastic-strike::after {
+    transition: transform var(--motion-duration-strike) var(--motion-ease-out) 0ms;
+  }
+
+  .wf-elastic-strike[data-checked="true"]::after {
+    transition-delay: 45ms;
+  }
+}
+
+.wf-elastic-strike[data-checked="true"] {
+  color: var(--text-muted);
+}
+
+.wf-elastic-strike[data-checked="true"]::after {
+  transform: scaleX(1);
+}
+
+/* ==========================================================================
+   M6 阶段 3.1 / M12：纯色锐利悬浮气泡（原生 Top Layer，120ms 淡入 + 90ms 淡出，静止态零 transform）
+   ========================================================================== */
+.wf-floating-tooltip[popover] {
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wf-floating-tooltip[data-state="open"],
+  .wf-floating-tooltip:not([data-state]) {
+    animation: wf-tooltip-pop-in var(--motion-duration-micro-in) var(--motion-ease-popover) backwards;
+  }
+
+  .wf-floating-tooltip[data-state="closing"] {
+    animation: wf-tooltip-pop-out var(--motion-duration-micro-out) var(--motion-ease-in) forwards;
+    pointer-events: none !important;
+  }
+}
+
+@keyframes wf-tooltip-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes wf-tooltip-pop-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+}
+
+/* M7.3b：像素画自定义图标锐利渲染工具类（跨浏览器 crisp-edges + pixelated 兜底） */
+.wf-pixel-icon {
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+/* ==========================================================================
+   无尽回廊下周预告底部叠加浮层 & 物品小框挤压动效
+   - 灰色双轨道子栏绝对静止，零垂直位移、零内部裁切瑕疵；
+   - 红框从容器底部滑入并覆盖在灰色子栏图层之上（纯色不透明防透底，静止态清除 transform）；
+   - 列表间距、条目框高、字号、序号徽标与复选框同步向上紧凑收缩，完整响应 prefers-reduced-motion。
+   ========================================================================== */
+.wf-circuit-stage {
+  position: relative;
+  overflow: clip;
+  border-radius: var(--radius-panel);
+}
+
+.wf-circuit-preview-banner {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 20;
+  border-radius: var(--radius-panel);
+  border: 1px dashed var(--accent-border);
+  background-color: color-mix(in srgb, var(--accent) 12%, var(--bg-card));
+  box-shadow:
+    0 -4px 14px rgba(0, 0, 0, 0.055),
+    0 1px 2px rgba(0, 0, 0, 0.03);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(calc(100% + 12px));
+  pointer-events: none;
+}
+
+.dark .wf-circuit-preview-banner {
+  background-color: color-mix(in srgb, var(--accent) 18%, var(--bg-card));
+  box-shadow:
+    0 -6px 18px rgba(0, 0, 0, 0.34),
+    0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.wf-circuit-preview-banner[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+}
+
+.wf-circuit-list {
+  gap: 10px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+.wf-circuit-list[data-normal-relaxed="true"] {
+  gap: 14px;
+}
+
+.wf-circuit-list[data-squeezed="true"] {
+  gap: 7px;
+  padding-top: 1px;
+}
+
+.wf-circuit-list[data-squeezed="true"][data-banner-clearance="true"] {
+  padding-bottom: 34px;
+}
+
+.wf-circuit-list[data-single-normal-clearance="true"] {
+  padding-bottom: 44px;
+}
+
+.wf-circuit-row {
+  min-height: 47px;
+  padding-block: 8px;
+  padding-inline: 12px;
+}
+
+.wf-circuit-list[data-normal-relaxed="true"] .wf-circuit-row {
+  min-height: 56px;
+  padding-block: 11px;
+}
+
+.wf-circuit-row[data-half-width="true"] {
+  padding-inline: 10px;
+}
+
+.wf-circuit-list[data-squeezed="true"] .wf-circuit-row {
+  min-height: 43px;
+  padding-block: 6px;
+  padding-inline: 10px;
+}
+
+.wf-circuit-row-index {
+  inline-size: 24px;
+  block-size: 24px;
+  font-size: 0.75rem;
+}
+
+.wf-circuit-list[data-squeezed="true"] .wf-circuit-row-index {
+  inline-size: 22px;
+  block-size: 22px;
+  font-size: 0.6875rem;
+}
+
+.wf-circuit-row-title {
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+
+.wf-circuit-list[data-squeezed="true"] .wf-circuit-row-title {
+  font-size: 0.875rem;
+  line-height: 1.25;
+}
+
+.wf-circuit-row-hint {
+  font-size: 0.75rem;
+}
+
+.wf-circuit-list[data-squeezed="true"] .wf-circuit-row-hint {
+  font-size: 0.6875rem;
+}
+
+.wf-circuit-row .wf-elastic-check-box {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.wf-circuit-row .wf-elastic-check-svg {
+  inline-size: 0.8125rem;
+  block-size: 0.8125rem;
+}
+
+.wf-circuit-list[data-squeezed="true"] .wf-circuit-row .wf-elastic-check-box {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.wf-circuit-list[data-squeezed="true"] .wf-circuit-row .wf-elastic-check-svg {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wf-circuit-preview-banner {
+    transition:
+      transform 220ms var(--motion-ease-in),
+      opacity 150ms var(--motion-ease-in),
+      visibility 0ms linear 220ms;
+  }
+
+  .wf-circuit-preview-banner[data-open="true"] {
+    transition:
+      transform var(--motion-circuit-squeeze),
+      opacity 220ms var(--motion-ease-out),
+      visibility 0ms linear 0ms;
+  }
+
+  .wf-circuit-list {
+    transition:
+      gap var(--motion-circuit-squeeze),
+      padding-top var(--motion-circuit-squeeze),
+      padding-bottom var(--motion-circuit-squeeze),
+      opacity var(--motion-duration-control) var(--motion-ease-out);
+  }
+
+  .wf-circuit-row {
+    transition:
+      min-height var(--motion-circuit-squeeze),
+      padding var(--motion-circuit-squeeze),
+      background-color var(--motion-duration-micro-in) var(--motion-ease-out),
+      border-color var(--motion-duration-micro-in) var(--motion-ease-out),
+      color var(--motion-duration-micro-in) var(--motion-ease-out),
+      transform var(--motion-duration-micro-in) var(--motion-ease-out);
+  }
+
+  .wf-circuit-row-index {
+    transition:
+      inline-size 300ms var(--motion-ease-out),
+      block-size 300ms var(--motion-ease-out),
+      font-size 300ms var(--motion-ease-out),
+      background-color var(--motion-duration-micro-in) var(--motion-ease-out),
+      color var(--motion-duration-micro-in) var(--motion-ease-out);
+  }
+
+  .wf-circuit-row-title {
+    transition:
+      font-size 300ms var(--motion-ease-out),
+      color var(--motion-duration-control) var(--motion-ease-out);
+  }
+
+  .wf-circuit-row-hint {
+    transition:
+      font-size 300ms var(--motion-ease-out),
+      opacity var(--motion-duration-micro-in) var(--motion-ease-out);
+  }
+
+  .wf-circuit-row .wf-elastic-check-box {
+    transition:
+      inline-size 300ms var(--motion-ease-out),
+      block-size 300ms var(--motion-ease-out),
+      background-color var(--motion-duration-control) var(--motion-ease-out),
+      border-color var(--motion-duration-control) var(--motion-ease-out);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-elastic-check-box,
+  .wf-elastic-check-svg,
+  .wf-elastic-strike,
+  .wf-elastic-strike::after {
+    transition: none;
+  }
+
+  .wf-circuit-preview-banner,
+  .wf-circuit-preview-banner[data-open="true"],
+  .wf-circuit-list,
+  .wf-circuit-row,
+  .wf-circuit-row-index,
+  .wf-circuit-row-title,
+  .wf-circuit-row-hint,
+  .wf-circuit-row .wf-elastic-check-box {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   M12.5 Warframe 专属微交互（周期换档单拍呼吸环 + 60% 毕业单次哑光微掠光）
+   ========================================================================== */
+@keyframes wf-cycle-shift-text-in {
+  0% {
+    opacity: 0.35;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wf-cycle-shift-ring-pulse {
+  0% {
+    opacity: 0.52;
+    transform: translateY(-50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-50%) scale(2.45);
+  }
+}
+
+@keyframes wf-cycle-shift-dot-pulse {
+  0% {
+    opacity: 0.52;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.45);
+  }
+}
+
+@keyframes wf-valence-sheen-sweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-115%) skewX(-18deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(135%) skewX(-18deg);
+  }
+}
+
+.wf-world-badge {
+  position: relative;
+}
+
+.wf-cycle-shift-dot {
+  position: relative;
+}
+
+.wf-valence-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wf-cycle-shift-text {
+    animation: wf-cycle-shift-text-in var(--motion-duration-control)
+      var(--motion-ease-out) both;
+  }
+
+  /* 开放世界 .wf-world-badge 生态色点（左侧 6px 圆点）单次温柔扩散环 */
+  .wf-world-badge[data-cycle-shifted="true"]::after {
+    content: "";
+    position: absolute;
+    left: 7px;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background-color: var(--sem-dot, var(--accent));
+    pointer-events: none;
+    animation: wf-cycle-shift-ring-pulse 520ms var(--motion-ease-out) 1 forwards;
+  }
+
+  /* 仲裁当前任务节点旁 6px 色点单次温柔扩散环 */
+  .wf-cycle-shift-dot[data-cycle-shifted="true"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background-color: var(--accent);
+    pointer-events: none;
+    animation: wf-cycle-shift-dot-pulse 520ms var(--motion-ease-out) 1 forwards;
+  }
+
+  /* 武器手动标记已满 60% 瞬间：单次低透明度（8%）--highlight 哑光微掠光 */
+  .wf-valence-sheen::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    width: 58%;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--highlight) 8%, transparent) 50%,
+      transparent 100%
+    );
+    animation: wf-valence-sheen-sweep 320ms var(--motion-ease-out) 1 forwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-cycle-shift-text,
+  .wf-world-badge[data-cycle-shifted="true"]::after,
+  .wf-cycle-shift-dot[data-cycle-shifted="true"]::after,
+  .wf-valence-sheen::after {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   任务类型高亮条目（克制极轻哑光底晕 + --accent-border，不与紫色 --highlight 或 6 纪元胶囊冲突）
+   ========================================================================== */
+.wf-mission-highlight-card {
+  background-color: color-mix(in srgb, var(--accent) 4.5%, var(--bg-item));
+  border-color: var(--accent-border);
+}
+
+.dark .wf-mission-highlight-card {
+  background-color: color-mix(in srgb, var(--accent) 7.5%, var(--bg-item));
+}
+
+.wf-mission-highlight-panel {
+  background-color: color-mix(in srgb, var(--accent) 4.5%, var(--bg-panel));
+  border-color: var(--accent-border);
+}
+
+.dark .wf-mission-highlight-panel {
+  background-color: color-mix(in srgb, var(--accent) 7.5%, var(--bg-panel));
+}
