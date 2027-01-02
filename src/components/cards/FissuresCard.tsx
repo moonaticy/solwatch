@@ -276,27 +276,20 @@ export function FissuresCard({
     () =>
       allowedTabs.map((tab) => ({
         value: tab.key,
-        label: (
-          <span className="inline-flex items-center gap-0.5 tabular-nums">
-            <span>
-              {!placeTabsInHeader && tab.key === 'void-storm'
-                ? '风暴'
-                : tab.label}
-            </span>
-            <span className="wf-micro opacity-65">
-              <SlidingNumber value={countByTab[tab.key]} />
-            </span>
-          </span>
-        ),
+        label:
+          !placeTabsInHeader && tab.key === 'void-storm' ? '风暴' : tab.label,
       })),
-    [
-      allowedTabs,
-      placeTabsInHeader,
-      countByTab.normal,
-      countByTab['steel-path'],
-      countByTab['void-storm'],
-    ],
+    [allowedTabs, placeTabsInHeader],
   )
+
+  const currentTabModeLabel =
+    effectiveActiveTab === 'steel-path'
+      ? '钢铁模式'
+      : effectiveActiveTab === 'void-storm'
+        ? '虚空风暴'
+        : '普通模式'
+  const currentTabCount = currentTabList.length
+  const titleCountTooltip = `当前共有虚空裂缝 ${visibleFissureCount} 个，其中${currentTabModeLabel} ${currentTabCount} 个`
 
   const defaultCategorySegmentItems = useMemo<
     RubberSegmentItem<FissureCategory>[]
@@ -379,10 +372,12 @@ export function FissuresCard({
       iconId="module-fissures"
       titleExtra={
         <span
-          title={`当前共 ${visibleFissureCount} 个活跃虚空裂缝`}
-          aria-label={`当前共 ${visibleFissureCount} 个活跃虚空裂缝`}
+          title={titleCountTooltip}
+          aria-label={titleCountTooltip}
           className="wf-micro inline-flex h-[18px] min-w-[20px] shrink-0 items-center justify-center rounded-full bg-[var(--bg-panel)] px-1.5 text-[var(--text-secondary)] tabular-nums"
         >
+          <SlidingNumber value={currentTabCount} />
+          <span className="mx-[1px] opacity-50">/</span>
           <SlidingNumber value={visibleFissureCount} />
         </span>
       }
