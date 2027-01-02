@@ -33,9 +33,13 @@ import {
 const LEGACY_EXPORT_REGIONS_CACHE_KEY = 'wf-status-hub-export-regions-v1'
 const EXPORT_REGIONS_CACHE_STORAGE_KEY = 'wf-status-hub-export-regions-v2'
 const EXPORT_BOUNTIES_CACHE_STORAGE_KEY = 'wf-status-hub-export-bounties-v1'
-const EXPORT_CHALLENGES_CACHE_STORAGE_KEY = 'wf-status-hub-export-challenges-v1'
+const LEGACY_EXPORT_CHALLENGES_CACHE_STORAGE_KEY =
+  'wf-status-hub-export-challenges-v1'
+const EXPORT_CHALLENGES_CACHE_STORAGE_KEY = 'wf-status-hub-export-challenges-v2'
 const EXPORT_REWARDS_CACHE_STORAGE_KEY = 'wf-status-hub-export-rewards-v1'
 const EXPORT_NIGHTWAVE_CACHE_STORAGE_KEY = 'wf-status-hub-export-nightwave-v1'
+const EXPORT_CALENDAR_UPGRADES_CACHE_STORAGE_KEY =
+  'wf-status-hub-export-calendar-upgrades-v1'
 const REWARD_ITEM_NAMES_CACHE_STORAGE_KEY = 'wf-status-hub-reward-item-names-v1'
 const LEGACY_BARO_NAMES_CACHE_STORAGE_KEY = 'wf-status-hub-baro-names-v1'
 const BARO_NAMES_CACHE_STORAGE_KEY = 'wf-status-hub-baro-names-v2'
@@ -106,6 +110,17 @@ export interface ExportNightwaveChallengeMeta {
 }
 
 export type ExportNightwaveMap = Record<string, ExportNightwaveChallengeMeta>
+
+export interface ExportCalendarUpgradeMeta {
+  name?: string
+  description?: string
+  stats?: string[]
+}
+
+export type ExportCalendarUpgradesMap = Record<
+  string,
+  ExportCalendarUpgradeMeta
+>
 
 export interface ParsedArbysSchedule {
   /** key: UTC 整点秒级时间戳, value: SolNode ID */
@@ -233,6 +248,14 @@ let cachedExportNightwaveValue: ExportNightwaveMap | null = null
 let exportNightwaveSavedAtMs: number | null = null
 const exportNightwaveListeners = new Set<(nw: ExportNightwaveMap) => void>()
 
+let exportCalendarUpgradesPromise: Promise<ExportCalendarUpgradesMap> | null =
+  null
+let cachedExportCalendarUpgradesValue: ExportCalendarUpgradesMap | null = null
+let exportCalendarUpgradesSavedAtMs: number | null = null
+const exportCalendarUpgradesListeners = new Set<
+  (upgrades: ExportCalendarUpgradesMap) => void
+>()
+
 let cachedDynamicRewardNames: Record<string, string> | null = null
 let cachedBaroItemNames: Record<string, string> | null = null
 
@@ -314,6 +337,18 @@ export function subscribeExportNightwaveLoaded(
   exportNightwaveListeners.add(listener)
   return () => {
     exportNightwaveListeners.delete(listener)
+  }
+}
+
+export function subscribeExportCalendarUpgradesLoaded(
+  listener: (upgrades: ExportCalendarUpgradesMap) => void,
+): () => void {
+  if (cachedExportCalendarUpgradesValue) {
+    listener(cachedExportCalendarUpgradesValue)
+  }
+  exportCalendarUpgradesListeners.add(listener)
+  return () => {
+    exportCalendarUpgradesListeners.delete(listener)
   }
 }
 
@@ -782,11 +817,14 @@ function compactExportChallenges(raw: unknown): ExportChallengesMap {
 
   for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
     if (!key || !val || typeof val !== 'object') continue
-    // 仅保留区域赏金（Zariman / EntratiLab / Vania 1999）相关挑战，控制 localStorage 体积
+    // 仅保留区域赏金（Zariman / EntratiLab / Vania 1999）与 1999 日历相关挑战，控制 localStorage 体积
     if (
       !key.includes('/Zariman/') &&
       !key.includes('/EntratiLab/') &&
-      !key.includes('/Vania/')
+      !key.includes('/Vania/') &&
+      !key.includes('/Calendar/') &&
+      !key.includes('/1999/') &&
+      !key.includes('/Seasons/')
     ) {
       continue
     }
@@ -924,6 +962,7 @@ export function getStoredExportBounties(): ExportBountiesMap | null {
 export function getStoredExportChallenges(): ExportChallengesMap | null {
   if (cachedExportChallengesValue) return cachedExportChallengesValue
   try {
+    window.localStorage.removeItem(LEGACY_EXPORT_CHALLENGES_CACHE_STORAGE_KEY)
     const raw = window.localStorage.getItem(EXPORT_CHALLENGES_CACHE_STORAGE_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw) as { data?: unknown; savedAt?: unknown } | null
@@ -1056,6 +1095,170 @@ export function getExportNightwaveCached(
       })
   }
   return exportNightwavePromise
+}
+
+function isCalendarUpgradeKey(
+  key: string,
+  extraPaths?: ReadonlySet<string>,
+): boolean {
+  if (extraPaths && extraPaths.has(key)) return true
+  const lower = key.toLowerCase()
+  return (
+    lower.includes('/calendar/') ||
+    lower.includes('/1999/') ||
+    lower.includes('calendaroverride') ||
+    lower.includes('calendarupgrade')
+  )
+}
+
+/**
+ * 严格裁剪 ExportUpgrades.json（原始体积数 MB），仅保留 1999 日历覆写相关条目与实际引用路径，
+ * 将 localStorage 写入体积压至 ~10–30KB，杜绝撑爆配额。
+ */
+function compactExportCalendarUpgrades(
+  raw: unknown,
+  referencedPaths?: readonly string[],
+): ExportCalendarUpgradesMap {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('1999 日历覆写词表格式无效')
+  }
+  const extraSet =
+    referencedPaths && referencedPaths.length > 0
+      ? new Set(referencedPaths)
+      : undefined
+  const compacted: ExportCalendarUpgradesMap = {}
+
+  for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
+    if (!key || !val || typeof val !== 'object' || Array.isArray(val)) continue
+    if (!isCalendarUpgradeKey(key, extraSet)) continue
+
+    const rec = val as Record<string, unknown>
+    const item: ExportCalendarUpgradeMeta = {}
+    if (typeof rec.name === 'string' && rec.name) {
+      item.name = rec.name
+    }
+    if (typeof rec.description === 'string' && rec.description) {
+      item.description = rec.description
+    }
+
+    // ExportUpgrades 常见效果位于 levelStats[last].stats[] 或 levelStats[0].stats[]
+    if (Array.isArray(rec.levelStats) && rec.levelStats.length > 0) {
+      const targetLevel = rec.levelStats[rec.levelStats.length - 1]
+      if (
+        targetLevel &&
+        typeof targetLevel === 'object' &&
+        Array.isArray((targetLevel as { stats?: unknown }).stats)
+      ) {
+        const stats = (targetLevel as { stats: unknown[] }).stats.filter(
+          (s): s is string => typeof s === 'string' && s.trim().length > 0,
+        )
+        if (stats.length > 0) {
+          item.stats = stats
+        }
+      }
+    } else if (Array.isArray(rec.stats)) {
+      const stats = rec.stats.filter(
+        (s): s is string => typeof s === 'string' && s.trim().length > 0,
+      )
+      if (stats.length > 0) {
+        item.stats = stats
+      }
+    }
+
+    if (item.name || item.description || (item.stats && item.stats.length > 0)) {
+      compacted[key] = item
+    }
+  }
+
+  return compacted
+}
+
+export function getStoredExportCalendarUpgrades(): ExportCalendarUpgradesMap | null {
+  if (cachedExportCalendarUpgradesValue) return cachedExportCalendarUpgradesValue
+  try {
+    const raw = window.localStorage.getItem(
+      EXPORT_CALENDAR_UPGRADES_CACHE_STORAGE_KEY,
+    )
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { data?: unknown; savedAt?: unknown } | null
+    if (!parsed || typeof parsed !== 'object' || !parsed.data || typeof parsed.data !== 'object') {
+      return null
+    }
+    const compacted: ExportCalendarUpgradesMap = {}
+    for (const [key, val] of Object.entries(
+      parsed.data as Record<string, unknown>,
+    )) {
+      if (!key || !val || typeof val !== 'object' || Array.isArray(val)) continue
+      const rec = val as Record<string, unknown>
+      const item: ExportCalendarUpgradeMeta = {}
+      if (typeof rec.name === 'string' && rec.name) item.name = rec.name
+      if (typeof rec.description === 'string' && rec.description) {
+        item.description = rec.description
+      }
+      if (Array.isArray(rec.stats)) {
+        const stats = rec.stats.filter(
+          (s): s is string => typeof s === 'string' && s.trim().length > 0,
+        )
+        if (stats.length > 0) item.stats = stats
+      }
+      if (item.name || item.description || (item.stats && item.stats.length > 0)) {
+        compacted[key] = item
+      }
+    }
+    if (Object.keys(compacted).length === 0) return null
+    cachedExportCalendarUpgradesValue = compacted
+    exportCalendarUpgradesSavedAtMs = parseSavedAtMs(parsed.savedAt)
+    return compacted
+  } catch {
+    return null
+  }
+}
+
+export function getExportCalendarUpgradesCached(
+  forceReload = false,
+  referencedPaths?: readonly string[],
+): Promise<ExportCalendarUpgradesMap> {
+  if (forceReload) {
+    exportCalendarUpgradesPromise = null
+  }
+  if (!exportCalendarUpgradesPromise) {
+    const staleBypassHttpCache =
+      forceReload || isCacheStale(exportCalendarUpgradesSavedAtMs)
+    exportCalendarUpgradesPromise = fetchJsonWithRetry<unknown>(
+      API_ENDPOINTS.EXPORT_UPGRADES,
+      {
+        timeoutMs: 30_000,
+        retries: 2,
+        retryDelaysMs: [1_200, 2_400],
+        noStore: staleBypassHttpCache,
+      },
+    )
+      .then((raw) => {
+        const compacted = compactExportCalendarUpgrades(raw, referencedPaths)
+        const merged: ExportCalendarUpgradesMap = {
+          ...(cachedExportCalendarUpgradesValue ?? {}),
+          ...compacted,
+        }
+        cachedExportCalendarUpgradesValue = merged
+        const now = Date.now()
+        exportCalendarUpgradesSavedAtMs = now
+        try {
+          window.localStorage.setItem(
+            EXPORT_CALENDAR_UPGRADES_CACHE_STORAGE_KEY,
+            JSON.stringify({ data: merged, savedAt: now }),
+          )
+        } catch {
+          // 忽略隐私模式或配额超限
+        }
+        exportCalendarUpgradesListeners.forEach((listener) => listener(merged))
+        return merged
+      })
+      .catch((err) => {
+        exportCalendarUpgradesPromise = null
+        throw err
+      })
+  }
+  return exportCalendarUpgradesPromise
 }
 
 export function getStoredRewardItemNames(): Record<string, string> {

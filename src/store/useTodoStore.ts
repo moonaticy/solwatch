@@ -77,6 +77,17 @@ function sanitizeRecoveredSlotStanding(
   return result
 }
 
+function sanitizeClanThresholds(raw: unknown): number[] {
+  if (!Array.isArray(raw)) return []
+  const unique = new Set<number>()
+  for (const item of raw) {
+    if (typeof item === 'number' && Number.isFinite(item) && item > 0) {
+      unique.add(Math.trunc(item))
+    }
+  }
+  return Array.from(unique)
+}
+
 interface PersistedTodoSlice {
   incursionDailyCycleStartMs: number
   incursionCheckedIds: string[]
@@ -84,6 +95,10 @@ interface PersistedTodoSlice {
   nightwaveCurrentStanding: number
   nightwaveWeeklyArchive: ArchivedNightwaveChallenge[]
   nightwaveRecoveredSlotStanding: Record<string, 4500 | 7000>
+  calendar1999CycleKey: string
+  calendar1999CheckedIds: string[]
+  clanInitiativeWeekCount: number | null
+  clanInitiativeCheckedThresholds: number[]
 }
 
 export interface TodoStoreState extends PersistedTodoSlice {
@@ -102,6 +117,10 @@ export interface TodoStoreState extends PersistedTodoSlice {
     slotId: string,
     defaultStanding: 4500 | 7000,
   ) => void
+  toggleCalendar1999Checked: (challengeId: string, cycleKey: string) => void
+  resetCalendar1999Checks: (cycleKey: string) => void
+  toggleClanInitiativeChecked: (threshold: number, weekCount: number) => void
+  resetClanInitiativeChecks: (weekCount: number) => void
 }
 
 export const useTodoStore = create<TodoStoreState>()(
@@ -113,6 +132,10 @@ export const useTodoStore = create<TodoStoreState>()(
       nightwaveCurrentStanding: 0,
       nightwaveWeeklyArchive: [],
       nightwaveRecoveredSlotStanding: {},
+      calendar1999CycleKey: '',
+      calendar1999CheckedIds: [],
+      clanInitiativeWeekCount: null,
+      clanInitiativeCheckedThresholds: [],
 
       syncResetCycles: (nowMs) =>
         set((state) => {
@@ -219,6 +242,48 @@ export const useTodoStore = create<TodoStoreState>()(
             },
           }
         }),
+
+      toggleCalendar1999Checked: (challengeId, cycleKey) =>
+        set((state) => {
+          const baseIds =
+            state.calendar1999CycleKey !== cycleKey
+              ? []
+              : state.calendar1999CheckedIds
+          const exists = baseIds.includes(challengeId)
+          return {
+            calendar1999CycleKey: cycleKey,
+            calendar1999CheckedIds: exists
+              ? baseIds.filter((id) => id !== challengeId)
+              : [...baseIds, challengeId],
+          }
+        }),
+
+      resetCalendar1999Checks: (cycleKey) =>
+        set({
+          calendar1999CycleKey: cycleKey,
+          calendar1999CheckedIds: [],
+        }),
+
+      toggleClanInitiativeChecked: (threshold, weekCount) =>
+        set((state) => {
+          const baseThresholds =
+            state.clanInitiativeWeekCount !== weekCount
+              ? []
+              : state.clanInitiativeCheckedThresholds
+          const exists = baseThresholds.includes(threshold)
+          return {
+            clanInitiativeWeekCount: weekCount,
+            clanInitiativeCheckedThresholds: exists
+              ? baseThresholds.filter((t) => t !== threshold)
+              : [...baseThresholds, threshold],
+          }
+        }),
+
+      resetClanInitiativeChecks: (weekCount) =>
+        set({
+          clanInitiativeWeekCount: weekCount,
+          clanInitiativeCheckedThresholds: [],
+        }),
     }),
     {
       name: WEEKLY_TODOS_STORAGE_KEY,
@@ -231,6 +296,10 @@ export const useTodoStore = create<TodoStoreState>()(
         nightwaveCurrentStanding: state.nightwaveCurrentStanding,
         nightwaveWeeklyArchive: state.nightwaveWeeklyArchive,
         nightwaveRecoveredSlotStanding: state.nightwaveRecoveredSlotStanding,
+        calendar1999CycleKey: state.calendar1999CycleKey,
+        calendar1999CheckedIds: state.calendar1999CheckedIds,
+        clanInitiativeWeekCount: state.clanInitiativeWeekCount,
+        clanInitiativeCheckedThresholds: state.clanInitiativeCheckedThresholds,
       }),
       merge: (persistedState, currentState) => {
         const expectedDailyStart = getBeijingDailyCycleStartMs(Date.now())
@@ -272,6 +341,21 @@ export const useTodoStore = create<TodoStoreState>()(
           ),
           nightwaveRecoveredSlotStanding: sanitizeRecoveredSlotStanding(
             raw.nightwaveRecoveredSlotStanding,
+          ),
+          calendar1999CycleKey:
+            typeof raw.calendar1999CycleKey === 'string'
+              ? raw.calendar1999CycleKey
+              : '',
+          calendar1999CheckedIds: sanitizeIncursionCheckedIds(
+            raw.calendar1999CheckedIds,
+          ),
+          clanInitiativeWeekCount:
+            typeof raw.clanInitiativeWeekCount === 'number' &&
+            Number.isFinite(raw.clanInitiativeWeekCount)
+              ? Math.trunc(raw.clanInitiativeWeekCount)
+              : null,
+          clanInitiativeCheckedThresholds: sanitizeClanThresholds(
+            raw.clanInitiativeCheckedThresholds,
           ),
         }
       },

@@ -492,6 +492,43 @@ function ModuleSteelPathPlaceholder(props: PlaceholderIconProps) {
   )
 }
 
+/** 1999 日历：霍瓦尼亚四季日历页徽记（1.75px 轻 Duotone） */
+function ModuleCalendar1999Placeholder(props: PlaceholderIconProps) {
+  return (
+    <SvgBase {...props}>
+      <rect
+        x="3.75"
+        y="5.25"
+        width="16.5"
+        height="15"
+        rx="2.5"
+        fill="currentColor"
+        fillOpacity="0.12"
+      />
+      <path d="M3.75 9.75H20.25" />
+      <path d="M8.25 3.25V6.25M15.75 3.25V6.25" />
+      <circle cx="9" cy="14" r="1.15" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="14" r="1.15" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="14" r="1.15" fill="currentColor" stroke="none" />
+      <path d="M8.5 17.25H15.5" strokeOpacity="0.65" />
+    </SvgBase>
+  )
+}
+
+/** 氏族每周倡议：氏族星域旗徽记（1.75px 轻 Duotone） */
+function ModuleClanInitiativePlaceholder(props: PlaceholderIconProps) {
+  return (
+    <SvgBase {...props}>
+      <path
+        d="M12 3.25L19 6.5V12.2C19 16.1 16 19.2 12 20.75C8 19.2 5 16.1 5 12.2V6.5L12 3.25Z"
+        fill="currentColor"
+        fillOpacity="0.13"
+      />
+      <path d="M12 7.75L14.2 11.75L12 15.75L9.8 11.75L12 7.75Z" />
+    </SvgBase>
+  )
+}
+
 export const PLACEHOLDER_ICON_MAP: Partial<
   Record<GameIconId, ComponentType<PlaceholderIconProps>>
 > = {
@@ -523,6 +560,8 @@ export const PLACEHOLDER_ICON_MAP: Partial<
   'module-syndicates': ModuleSyndicatesPlaceholder,
   'module-nightwave': ModuleNightwavePlaceholder,
   'module-steel-path': ModuleSteelPathPlaceholder,
+  'module-calendar-1999': ModuleCalendar1999Placeholder,
+  'module-clan-initiative': ModuleClanInitiativePlaceholder,
   'bounty-fornax-casino': BountyFornaxCasinoPlaceholder,
   'bounty-fornax-docks': BountyFornaxDocksPlaceholder,
   'bounty-fornax-junkyard': BountyFornaxJunkyardPlaceholder,

@@ -54,6 +54,8 @@ export type PermanentModuleIconId =
   | 'module-syndicates'
   | 'module-nightwave'
   | 'module-steel-path'
+  | 'module-calendar-1999'
+  | 'module-clan-initiative'
 
 export type ModuleIconId = PermanentModuleIconId
 
@@ -83,6 +85,8 @@ export const CARD_MODULE_ICON_ID: Record<CardId, ModuleIconId> = {
   syndicates: 'module-syndicates',
   nightwave: 'module-nightwave',
   steelPath: 'module-steel-path',
+  calendar1999: 'module-calendar-1999',
+  clanInitiative: 'module-clan-initiative',
 }
 
 export interface GameIconMetaOverride {

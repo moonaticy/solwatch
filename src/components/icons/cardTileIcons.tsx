@@ -28,4 +28,8 @@ export const CARD_TILE_ICONS: Record<CardId, ReactNode> = {
   syndicates: <GameIcon id={CARD_MODULE_ICON_ID.syndicates} size={18} />,
   nightwave: <GameIcon id={CARD_MODULE_ICON_ID.nightwave} size={18} />,
   steelPath: <GameIcon id={CARD_MODULE_ICON_ID.steelPath} size={18} />,
+  calendar1999: <GameIcon id={CARD_MODULE_ICON_ID.calendar1999} size={18} />,
+  clanInitiative: (
+    <GameIcon id={CARD_MODULE_ICON_ID.clanInitiative} size={18} />
+  ),
 }

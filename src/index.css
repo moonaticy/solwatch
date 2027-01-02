@@ -2564,3 +2564,33 @@ button:hover .wf-elastic-check-box,
 .dark .wf-mission-highlight-panel {
   background-color: color-mix(in srgb, var(--accent) 7.5%, var(--bg-panel));
 }
+
+/* ==========================================================================
+   跨页瞬态卡片定位高亮脉冲（focusCard：1.2s 克制主题描边脉冲，尊重 reduced-motion）
+   ========================================================================== */
+@keyframes wf-card-focus-ring {
+  0% {
+    box-shadow: 0 0 0 0px var(--accent-ring);
+  }
+  22% {
+    box-shadow: 0 0 0 3px var(--accent), 0 0 0 6px var(--accent-ring);
+  }
+  70% {
+    box-shadow: 0 0 0 2px var(--accent-border), 0 0 0 4px var(--accent-ring);
+  }
+  100% {
+    box-shadow: 0 0 0 0px transparent;
+  }
+}
+
+.wf-card-focus-pulse {
+  animation: wf-card-focus-ring 1200ms var(--motion-ease-out) 1 both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-card-focus-pulse {
+    animation: none;
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}

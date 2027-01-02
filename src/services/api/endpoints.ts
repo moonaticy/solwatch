@@ -68,6 +68,8 @@ export const API_ENDPOINTS = {
   EXPORT_REWARDS: `${BROWSE_WF_BASE}/warframe-public-export-plus/ExportRewards.json`,
   /** browse.wf 午夜电波任务导出表（按需拉取并静态缓存） */
   EXPORT_NIGHTWAVE: `${BROWSE_WF_BASE}/warframe-public-export-plus/ExportNightwave.json`,
+  /** browse.wf 升级/覆写导出表（按需拉取并严格裁剪仅缓存 1999 日历覆写条目） */
+  EXPORT_UPGRADES: `${BROWSE_WF_BASE}/warframe-public-export-plus/ExportUpgrades.json`,
   /** browse.wf 仲裁排期表（静态单次缓存） */
   ARBYS_SCHEDULE: `${BROWSE_WF_BASE}/arbys.txt`,
   /** browse.wf 钢铁之路侵袭排期表（静态单次缓存） */

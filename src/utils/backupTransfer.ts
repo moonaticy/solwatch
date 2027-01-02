@@ -55,6 +55,7 @@ import {
   type ArchimedeaDifficulty,
   type ArchimedeaGroupConfig,
   type AreaBountiesConfig,
+  type Calendar1999Config,
   type CardId,
   type CircuitConfig,
   type CircuitTrackMode,
@@ -141,6 +142,7 @@ export interface LayoutBackupSection {
   voidTraderConfig: VoidTraderConfig
   circuitConfig: CircuitConfig
   archimedeaConfig: ArchimedeaConfig
+  calendar1999Config?: Calendar1999Config
   /** @deprecated 历史存档兼容字段（M7.7-fix 起科研固定精英视图，导出不再主动写入） */
   deepArchimedeaDifficulty?: ArchimedeaDifficulty
   /** @deprecated 历史存档兼容字段（M7.7-fix 起科研固定精英视图，导出不再主动写入） */
@@ -437,6 +439,7 @@ export async function buildBackupPayload(
       voidTraderConfig: { ...layoutState.voidTraderConfig },
       circuitConfig: { ...layoutState.circuitConfig },
       archimedeaConfig: { ...layoutState.archimedeaConfig },
+      calendar1999Config: { ...layoutState.calendar1999Config },
       circuitSingleMode: layoutState.circuitSingleMode,
       areaBountiesConfig: {
         ...layoutState.areaBountiesConfig,

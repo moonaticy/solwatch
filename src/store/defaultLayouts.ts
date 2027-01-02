@@ -17,6 +17,8 @@ export type CardId =
   | 'syndicates'
   | 'nightwave'
   | 'steelPath'
+  | 'calendar1999'
+  | 'clanInitiative'
   | 'voidTrader'
   | 'vendorWeapons'
   | 'circuit'
@@ -165,6 +167,15 @@ export interface ArchimedeaConfig {
   showModifierSummary: boolean
 }
 
+export interface Calendar1999Config {
+  /** 是否在 1999 日历卡片正下方内嵌显示 1999 实时赏金 */
+  showEmbeddedBounties: boolean
+  /** 收起态（仅日历）默认高度（4px 网格单位） */
+  compactH: number
+  /** 展开态（日历 + 内嵌 1999 赏金）默认高度（4px 网格单位） */
+  expandedH: number
+}
+
 export type DeimosNarrowTab = 'bounty' | 'vault'
 
 export type GridBreakpoint = 'lg' | 'md' | 'sm' | 'xs'
@@ -228,8 +239,8 @@ export interface FissureFilterPrefs {
   highlightedMissions: string[]
 }
 
-/** 12 列 4px 精细垂直网格 + 同行对齐 + 双页（实时信息 / 长期信息）架构版本号（v34：新增警报、入侵、集团任务、午夜电波任务、钢铁之路商店 5 张主卡） */
-export const LAYOUT_SCHEMA_VERSION = 34
+/** 12 列 4px 精细垂直网格 + 同行对齐 + 双页（实时信息 / 长期信息）架构版本号（v35：新增 1999 日历与氏族每周倡议 2 张主卡） */
+export const LAYOUT_SCHEMA_VERSION = 35
 
 export type BuiltInScenePresetId = 'default' | 'weekly' | 'daily'
 
@@ -307,6 +318,10 @@ export const ARCHIMEDEA_EXPANDED_MIN_H = COLLAPSED_STRIP_MAX_H + 1
 export const ARCHIMEDEA_EXPANDED_MAX_H = 480
 export const ARCHIMEDEA_COLLAPSED_MIN_H = 28
 export const ARCHIMEDEA_COLLAPSED_MAX_H = COLLAPSED_STRIP_MAX_H
+export const CALENDAR_1999_COMPACT_MIN_H = 44
+export const CALENDAR_1999_COMPACT_MAX_H = 360
+export const CALENDAR_1999_EXPANDED_MIN_H = 72
+export const CALENDAR_1999_EXPANDED_MAX_H = 480
 
 export function computeGridPixelHeight(gridH: number): number {
   const safeH = Math.max(1, gridH)
@@ -331,6 +346,8 @@ export const CARD_IDS: readonly CardId[] = [
   'syndicates',
   'nightwave',
   'steelPath',
+  'calendar1999',
+  'clanInitiative',
   'voidTrader',
 ]
 
@@ -355,6 +372,8 @@ export const PAGE_CARD_IDS: Record<DashboardPageId, readonly CardId[]> = {
     'syndicates',
     'nightwave',
     'steelPath',
+    'calendar1999',
+    'clanInitiative',
     'voidTrader',
   ],
 }
@@ -377,6 +396,8 @@ export const CARD_PAGE_MAP: Record<CardId, DashboardPageId> = {
   syndicates: 'longterm',
   nightwave: 'longterm',
   steelPath: 'longterm',
+  calendar1999: 'longterm',
+  clanInitiative: 'longterm',
   voidTrader: 'longterm',
 }
 
@@ -516,6 +537,18 @@ export const CARD_META_LIST: readonly CardMeta[] = [
     group: 'longterm',
     title: '钢铁精华兑换（Teshin）',
     description: 'Teshin 每周钢铁精华特供轮换、下周预告、固定限购打卡与 8 周排期',
+  },
+  {
+    id: 'calendar1999',
+    group: 'longterm',
+    title: '1999 日历',
+    description: '1999 季节任务打卡、二选一奖励与三选一覆写，支持内嵌 1999 赏金与跨页联动',
+  },
+  {
+    id: 'clanInitiative',
+    group: 'longterm',
+    title: '氏族每周倡议',
+    description: '氏族每周加成区域、四档积分奖励打卡与下周完整视图切换',
   },
   {
     id: 'voidTrader',
@@ -661,6 +694,12 @@ export const DEFAULT_ARCHIMEDEA_CONFIG: ArchimedeaConfig = {
   showModifierSummary: true,
 }
 
+export const DEFAULT_CALENDAR_1999_CONFIG: Calendar1999Config = {
+  showEmbeddedBounties: false,
+  compactH: 136,
+  expandedH: 248,
+}
+
 export const OPEN_WORLD_META_LIST: ReadonlyArray<{
   id: OpenWorldId
   label: string
@@ -728,6 +767,8 @@ export const DEFAULT_CARD_VISIBILITY: Record<CardId, boolean> = {
   syndicates: true,
   nightwave: true,
   steelPath: true,
+  calendar1999: true,
+  clanInitiative: true,
   voidTrader: true,
 }
 
@@ -940,10 +981,30 @@ const DEFAULT_12COL_LAYOUT: BreakpointLayoutMap = {
     maxW: 12,
     minH: 44,
   },
+  calendar1999: {
+    i: 'calendar1999',
+    x: 0,
+    y: 568,
+    w: 12,
+    h: 136,
+    minW: 4,
+    maxW: 12,
+    minH: 44,
+  },
+  clanInitiative: {
+    i: 'clanInitiative',
+    x: 0,
+    y: 704,
+    w: 12,
+    h: 64,
+    minW: 4,
+    maxW: 12,
+    minH: 36,
+  },
   voidTrader: {
     i: 'voidTrader',
     x: 0,
-    y: 568,
+    y: 768,
     w: 12,
     h: 144,
     minW: 4,
@@ -1126,10 +1187,30 @@ const DEFAULT_SM_LAYOUT: BreakpointLayoutMap = {
     maxW: 2,
     minH: 44,
   },
+  calendar1999: {
+    i: 'calendar1999',
+    x: 0,
+    y: 952,
+    w: 2,
+    h: 136,
+    minW: 1,
+    maxW: 2,
+    minH: 44,
+  },
+  clanInitiative: {
+    i: 'clanInitiative',
+    x: 0,
+    y: 1088,
+    w: 2,
+    h: 64,
+    minW: 1,
+    maxW: 2,
+    minH: 36,
+  },
   voidTrader: {
     i: 'voidTrader',
     x: 0,
-    y: 952,
+    y: 1152,
     w: 2,
     h: 128,
     minW: 1,
@@ -1312,10 +1393,30 @@ const DEFAULT_XS_LAYOUT: BreakpointLayoutMap = {
     maxW: 1,
     minH: 44,
   },
+  calendar1999: {
+    i: 'calendar1999',
+    x: 0,
+    y: 1192,
+    w: 1,
+    h: 136,
+    minW: 1,
+    maxW: 1,
+    minH: 44,
+  },
+  clanInitiative: {
+    i: 'clanInitiative',
+    x: 0,
+    y: 1328,
+    w: 1,
+    h: 64,
+    minW: 1,
+    maxW: 1,
+    minH: 36,
+  },
   voidTrader: {
     i: 'voidTrader',
     x: 0,
-    y: 1192,
+    y: 1392,
     w: 1,
     h: 128,
     minW: 1,
@@ -1496,6 +1597,8 @@ function cloneBreakpointMap(map: BreakpointLayoutMap): BreakpointLayoutMap {
     syndicates: { ...map.syndicates },
     nightwave: { ...map.nightwave },
     steelPath: { ...map.steelPath },
+    calendar1999: { ...map.calendar1999 },
+    clanInitiative: { ...map.clanInitiative },
     voidTrader: { ...map.voidTrader },
   }
 }
@@ -1546,6 +1649,8 @@ const BUILTIN_DESKTOP_ROW_SPECS: Record<BuiltInScenePresetId, PerPageRowSpecs> =
           ['nightwave', 6],
           ['syndicates', 6],
         ],
+        [['calendar1999', 12]],
+        [['clanInitiative', 12]],
         [['voidTrader', 12]],
       ],
     },
@@ -1580,6 +1685,8 @@ const BUILTIN_DESKTOP_ROW_SPECS: Record<BuiltInScenePresetId, PerPageRowSpecs> =
           ['nightwave', 6],
           ['syndicates', 6],
         ],
+        [['calendar1999', 12]],
+        [['clanInitiative', 12]],
         [['voidTrader', 12]],
       ],
     },
@@ -1609,6 +1716,8 @@ const BUILTIN_DESKTOP_ROW_SPECS: Record<BuiltInScenePresetId, PerPageRowSpecs> =
           ['nightwave', 6],
           ['syndicates', 6],
         ],
+        [['calendar1999', 12]],
+        [['clanInitiative', 12]],
         [['voidTrader', 12]],
         [
           ['vendorWeapons', 6],
@@ -1647,6 +1756,8 @@ const BUILTIN_SM_ROW_SPECS: Record<BuiltInScenePresetId, PerPageRowSpecs> = {
       ],
       [['nightwave', 2]],
       [['syndicates', 2]],
+      [['calendar1999', 2]],
+      [['clanInitiative', 2]],
       [['voidTrader', 2]],
     ],
   },
@@ -1677,6 +1788,8 @@ const BUILTIN_SM_ROW_SPECS: Record<BuiltInScenePresetId, PerPageRowSpecs> = {
       ],
       [['nightwave', 2]],
       [['syndicates', 2]],
+      [['calendar1999', 2]],
+      [['clanInitiative', 2]],
       [['voidTrader', 2]],
     ],
   },
@@ -1704,6 +1817,8 @@ const BUILTIN_SM_ROW_SPECS: Record<BuiltInScenePresetId, PerPageRowSpecs> = {
       ],
       [['nightwave', 2]],
       [['syndicates', 2]],
+      [['calendar1999', 2]],
+      [['clanInitiative', 2]],
       [['voidTrader', 2]],
       [['vendorWeapons', 2]],
       [['circuit', 2]],
@@ -1737,6 +1852,8 @@ const BUILTIN_XS_ORDER: Record<
       'steelPath',
       'nightwave',
       'syndicates',
+      'calendar1999',
+      'clanInitiative',
       'voidTrader',
     ],
   },
@@ -1761,6 +1878,8 @@ const BUILTIN_XS_ORDER: Record<
       'steelPath',
       'nightwave',
       'syndicates',
+      'calendar1999',
+      'clanInitiative',
       'voidTrader',
     ],
   },
@@ -1782,6 +1901,8 @@ const BUILTIN_XS_ORDER: Record<
       'archonHunt',
       'nightwave',
       'syndicates',
+      'calendar1999',
+      'clanInitiative',
       'voidTrader',
       'vendorWeapons',
       'circuit',
@@ -1794,6 +1915,7 @@ const DYNAMIC_HEIGHT_CARDS: ReadonlySet<CardId> = new Set([
   'voidTrader',
   'archimedea',
   'circuit',
+  'calendar1999',
 ])
 
 function resolvePresetCardHeight(

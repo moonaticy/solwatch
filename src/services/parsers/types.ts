@@ -153,6 +153,42 @@ export interface RawSeasonInfo {
   ActiveChallenges?: RawNightwaveChallenge[]
 }
 
+export interface RawCalendarEvent {
+  type?: string
+  challenge?: string
+  reward?: string
+  upgrade?: string
+  dialogueName?: string
+  dialogueConvo?: string
+}
+
+export interface RawCalendarDay {
+  day?: number
+  events?: RawCalendarEvent[]
+}
+
+export interface RawCalendarSeason {
+  Activation?: unknown
+  Expiry?: unknown
+  Season?: string
+  YearIteration?: number
+  Version?: number
+  Days?: RawCalendarDay[]
+  MonthDays?: number[]
+}
+
+export interface RawClanInitiativeReward {
+  PointThreshold?: number
+  ItemCount?: number
+  Reward?: string
+}
+
+export interface RawWeeklyVaultBonusReward {
+  WeekCount?: number
+  BonusRegion?: string
+  Rewards?: RawClanInitiativeReward[]
+}
+
 export interface RawWorldState {
   Time?: number
   BuildLabel?: string
@@ -161,8 +197,8 @@ export interface RawWorldState {
   ProjectPct?: number[]
   SyndicateMissions?: RawSyndicateMission[]
   SeasonInfo?: RawSeasonInfo
-  KnownCalendarSeasons?: unknown[]
-  WeeklyVaultBonusRewards?: unknown[]
+  KnownCalendarSeasons?: RawCalendarSeason[]
+  WeeklyVaultBonusRewards?: RawWeeklyVaultBonusReward[]
   ActiveMissions?: RawActiveMission[]
   VoidStorms?: RawVoidStorm[]
   Sorties?: RawSortie[]
@@ -462,4 +498,81 @@ export interface SteelPathShopData {
   currentIndex: number
   weekStartMs: number
   nextResetMs: number
+}
+
+// ==================== 12. 1999 日历（Calendar 1999） ====================
+
+export type Calendar1999SeasonCode =
+  | 'CST_SPRING'
+  | 'CST_SUMMER'
+  | 'CST_AUTUMN'
+  | 'CST_WINTER'
+
+export type Calendar1999EventKind = 'challenge' | 'reward' | 'upgrade'
+
+export interface Calendar1999ChallengeInfo {
+  id: string
+  challengePath: string
+  title: string
+  description: string
+}
+
+export interface Calendar1999RewardOption {
+  itemType: string
+  name: string
+  count: number
+  isHighValue?: boolean
+}
+
+export interface Calendar1999UpgradeOption {
+  upgradePath: string
+  name: string
+  description: string
+}
+
+export interface Calendar1999DayEntry {
+  day: number
+  dateLabel: string
+  kind: Calendar1999EventKind
+  challenge?: Calendar1999ChallengeInfo
+  rewards?: Calendar1999RewardOption[]
+  upgrades?: Calendar1999UpgradeOption[]
+}
+
+export interface Calendar1999Data {
+  seasonCode: Calendar1999SeasonCode | null
+  seasonLabel: string
+  nextSeasonLabel: string
+  yearIteration: number | null
+  cycleKey: string
+  activationMs: number | null
+  expiryMs: number | null
+  days: Calendar1999DayEntry[]
+  /** 当前数据源是否缺失 KnownCalendarSeasons（纯静态 Web 降级态） */
+  isUnsupportedSource: boolean
+}
+
+// ==================== 13. 氏族每周倡议（Clan Weekly Initiative） ====================
+
+export interface ClanInitiativeTierReward {
+  threshold: number
+  itemType: string
+  name: string
+  count: number
+  isHighValue?: boolean
+}
+
+export interface ClanInitiativeWeekEntry {
+  weekCount: number
+  bonusRegionRaw: string
+  bonusRegionName: string
+  rewards: ClanInitiativeTierReward[]
+}
+
+export interface ClanInitiativeData {
+  currentWeek: ClanInitiativeWeekEntry | null
+  nextWeek: ClanInitiativeWeekEntry | null
+  weeklyResetMs: number
+  /** 当前数据源是否缺失 WeeklyVaultBonusRewards（纯静态 Web 降级态） */
+  isUnsupportedSource: boolean
 }

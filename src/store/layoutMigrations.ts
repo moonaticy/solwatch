@@ -58,6 +58,8 @@ const LEGACY_6COL_LAYOUT_V28: BreakpointLayoutMap = {
   syndicates: { i: 'syndicates', x: 0, y: 191, w: 2, h: 15, minW: 2, maxW: 3, minH: 6 },
   nightwave: { i: 'nightwave', x: 0, y: 206, w: 6, h: 15, minW: 2, maxW: 6, minH: 6 },
   steelPath: { i: 'steelPath', x: 0, y: 221, w: 3, h: 9, minW: 2, maxW: 6, minH: 5 },
+  calendar1999: { i: 'calendar1999', x: 0, y: 230, w: 6, h: 17, minW: 2, maxW: 6, minH: 6 },
+  clanInitiative: { i: 'clanInitiative', x: 0, y: 247, w: 6, h: 8, minW: 2, maxW: 6, minH: 5 },
 }
 
 const LEGACY_SM_LAYOUT_V28: BreakpointLayoutMap = {
@@ -79,6 +81,8 @@ const LEGACY_SM_LAYOUT_V28: BreakpointLayoutMap = {
   syndicates: { i: 'syndicates', x: 1, y: 219, w: 1, h: 15, minW: 1, maxW: 2, minH: 6 },
   nightwave: { i: 'nightwave', x: 0, y: 249, w: 2, h: 15, minW: 1, maxW: 2, minH: 6 },
   steelPath: { i: 'steelPath', x: 0, y: 264, w: 2, h: 9, minW: 1, maxW: 2, minH: 5 },
+  calendar1999: { i: 'calendar1999', x: 0, y: 273, w: 2, h: 17, minW: 1, maxW: 2, minH: 6 },
+  clanInitiative: { i: 'clanInitiative', x: 0, y: 290, w: 2, h: 8, minW: 1, maxW: 2, minH: 5 },
 }
 
 const LEGACY_XS_LAYOUT_V28: BreakpointLayoutMap = {
@@ -100,6 +104,8 @@ const LEGACY_XS_LAYOUT_V28: BreakpointLayoutMap = {
   syndicates: { i: 'syndicates', x: 0, y: 264, w: 1, h: 15, minW: 1, maxW: 1, minH: 6 },
   nightwave: { i: 'nightwave', x: 0, y: 279, w: 1, h: 15, minW: 1, maxW: 1, minH: 6 },
   steelPath: { i: 'steelPath', x: 0, y: 294, w: 1, h: 9, minW: 1, maxW: 1, minH: 5 },
+  calendar1999: { i: 'calendar1999', x: 0, y: 303, w: 1, h: 17, minW: 1, maxW: 1, minH: 6 },
+  clanInitiative: { i: 'clanInitiative', x: 0, y: 320, w: 1, h: 8, minW: 1, maxW: 1, minH: 5 },
 }
 
 const LEGACY_DEFAULT_LAYOUTS_V28: AllBreakpointLayouts = {
@@ -128,6 +134,8 @@ const LEGACY_12COL_LAYOUT_V31: BreakpointLayoutMap = {
   syndicates: { i: 'syndicates', x: 9, y: 165, w: 3, h: 15, minW: 3, maxW: 6, minH: 6 },
   nightwave: { i: 'nightwave', x: 0, y: 180, w: 12, h: 15, minW: 4, maxW: 12, minH: 6 },
   steelPath: { i: 'steelPath', x: 0, y: 195, w: 6, h: 9, minW: 3, maxW: 12, minH: 5 },
+  calendar1999: { i: 'calendar1999', x: 0, y: 204, w: 12, h: 17, minW: 4, maxW: 12, minH: 6 },
+  clanInitiative: { i: 'clanInitiative', x: 0, y: 221, w: 12, h: 8, minW: 4, maxW: 12, minH: 5 },
 }
 
 const LEGACY_SM_LAYOUT_V31: BreakpointLayoutMap = {
@@ -149,6 +157,8 @@ const LEGACY_SM_LAYOUT_V31: BreakpointLayoutMap = {
   syndicates: { i: 'syndicates', x: 1, y: 214, w: 1, h: 15, minW: 1, maxW: 2, minH: 6 },
   nightwave: { i: 'nightwave', x: 0, y: 244, w: 2, h: 15, minW: 1, maxW: 2, minH: 6 },
   steelPath: { i: 'steelPath', x: 0, y: 259, w: 2, h: 9, minW: 1, maxW: 2, minH: 5 },
+  calendar1999: { i: 'calendar1999', x: 0, y: 268, w: 2, h: 17, minW: 1, maxW: 2, minH: 6 },
+  clanInitiative: { i: 'clanInitiative', x: 0, y: 285, w: 2, h: 8, minW: 1, maxW: 2, minH: 5 },
 }
 
 const LEGACY_XS_LAYOUT_V31: BreakpointLayoutMap = {
@@ -170,6 +180,8 @@ const LEGACY_XS_LAYOUT_V31: BreakpointLayoutMap = {
   syndicates: { i: 'syndicates', x: 0, y: 274, w: 1, h: 15, minW: 1, maxW: 1, minH: 6 },
   nightwave: { i: 'nightwave', x: 0, y: 289, w: 1, h: 15, minW: 1, maxW: 1, minH: 6 },
   steelPath: { i: 'steelPath', x: 0, y: 304, w: 1, h: 9, minW: 1, maxW: 1, minH: 5 },
+  calendar1999: { i: 'calendar1999', x: 0, y: 313, w: 1, h: 17, minW: 1, maxW: 1, minH: 6 },
+  clanInitiative: { i: 'clanInitiative', x: 0, y: 330, w: 1, h: 8, minW: 1, maxW: 1, minH: 5 },
 }
 
 const LEGACY_DEFAULT_LAYOUTS_V31: AllBreakpointLayouts = {
@@ -257,6 +269,8 @@ function cloneLegacyBreakpointMap(map: BreakpointLayoutMap): BreakpointLayoutMap
     syndicates: { ...map.syndicates },
     nightwave: { ...map.nightwave },
     steelPath: { ...map.steelPath },
+    calendar1999: { ...map.calendar1999 },
+    clanInitiative: { ...map.clanInitiative },
     voidTrader: { ...map.voidTrader },
     vendorWeapons: { ...map.vendorWeapons },
     circuit: { ...map.circuit },
@@ -2196,8 +2210,92 @@ export function migrateLayoutsV33ToV34(
   return layouts
 }
 
+const PHASE3_NEW_CARD_IDS: readonly CardId[] = [
+  'calendar1999',
+  'clanInitiative',
+]
+
 /**
- * 执行 v12..v33 → v34 全量链式布局迁移（严禁跳级，确保任意历史版本存档无损升级）
+ * v34 -> v35 无损增量迁移（安全注入 Phase 3 新增 2 张主卡：calendar1999 / clanInitiative）：
+ * - 100% 保留老用户对既有 18 张卡片的自定义排版坐标与尺寸；
+ * - 仅对原始存档缺失的新卡按长期信息页安全坐标注入于 voidTrader 上方并顺移 voidTrader 及更下方卡片；
+ * - 末尾沿用 resolvePerPageAntiOverlapOrder 分页消解重叠。
+ */
+export function migrateLayoutsV34ToV35(
+  rawLayouts: unknown,
+  originalRawLayouts: unknown = rawLayouts,
+): AllBreakpointLayouts {
+  const originalRecord =
+    originalRawLayouts && typeof originalRawLayouts === 'object'
+      ? (originalRawLayouts as Partial<
+          Record<GridBreakpoint, Record<string, Partial<SavedCardLayout>>>
+        >)
+      : null
+
+  const layouts = sanitizeAllLayouts(rawLayouts)
+
+  GRID_BREAKPOINT_KEYS.forEach((bp) => {
+    const bpOriginal = originalRecord?.[bp]
+    const hasOriginal = Boolean(bpOriginal && typeof bpOriginal === 'object')
+    const missingIds = PHASE3_NEW_CARD_IDS.filter(
+      (id) =>
+        !hasOriginal ||
+        !bpOriginal?.[id] ||
+        typeof bpOriginal[id] !== 'object',
+    )
+    if (missingIds.length === 0) return
+
+    const bpMap = { ...layouts[bp] }
+    const defaults = DEFAULT_LAYOUTS[bp]
+    const missingSet = new Set<CardId>(missingIds)
+
+    const needCalendar = missingSet.has('calendar1999')
+    const needClan = missingSet.has('clanInitiative')
+    const vt = bpMap.voidTrader
+    const insertY = vt ? vt.y : defaults.calendar1999.y
+
+    const addedH =
+      (needCalendar ? defaults.calendar1999.h : 0) +
+      (needClan ? defaults.clanInitiative.h : 0)
+
+    if (addedH > 0) {
+      PAGE_CARD_IDS.longterm.forEach((id) => {
+        if (id === 'calendar1999' || id === 'clanInitiative') return
+        const item = bpMap[id]
+        if (item && item.y >= insertY) {
+          bpMap[id] = {
+            ...item,
+            y: Math.min(GRID_MAX_Y, item.y + addedH),
+          }
+        }
+      })
+    }
+
+    let cursorY = insertY
+    if (needCalendar) {
+      bpMap.calendar1999 = {
+        ...defaults.calendar1999,
+        x: 0,
+        y: Math.min(GRID_MAX_Y, cursorY),
+      }
+      cursorY += defaults.calendar1999.h
+    }
+    if (needClan) {
+      bpMap.clanInitiative = {
+        ...defaults.clanInitiative,
+        x: 0,
+        y: Math.min(GRID_MAX_Y, cursorY),
+      }
+    }
+
+    layouts[bp] = resolvePerPageAntiOverlapOrder(bpMap, [], GRID_MAX_Y)
+  })
+
+  return layouts
+}
+
+/**
+ * 执行 v12..v34 → v35 全量链式布局迁移（严禁跳级，确保任意历史版本存档无损升级）
  */
 export function migrateLayoutsChainToLatest(
   rawLayouts: unknown,
@@ -2238,8 +2336,13 @@ export function migrateLayoutsChainToLatest(
   }
   if (sourceVersion <= 32) {
     current = migrateLayoutsV32ToV33(current)
-  } else if (sourceVersion === 33) {
-    current = migrateLayoutsV33ToV34(current, rawLayouts)
+  } else {
+    if (sourceVersion === 33) {
+      current = migrateLayoutsV33ToV34(current, rawLayouts)
+    }
+    if (sourceVersion <= 34) {
+      current = migrateLayoutsV34ToV35(current, rawLayouts)
+    }
   }
   return current as AllBreakpointLayouts
 }

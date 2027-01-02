@@ -17,9 +17,11 @@ import { Eye, SlidersHorizontal } from 'lucide-react'
 import type { DashboardDataState } from '../../hooks/useDashboardData'
 import {
   ARCHIMEDEA_COLLAPSED_MIN_H,
+  CALENDAR_1999_COMPACT_MIN_H,
   CIRCUIT_COLLAPSED_MIN_H,
   COLLAPSED_STRIP_MAX_H,
   DEFAULT_ARCHIMEDEA_CONFIG,
+  DEFAULT_CALENDAR_1999_CONFIG,
   DEFAULT_CIRCUIT_CONFIG,
   DEFAULT_LAYOUTS,
   DEFAULT_VOID_TRADER_CONFIG,
@@ -31,6 +33,7 @@ import {
   PAGE_CARD_IDS,
   VOID_TRADER_AWAY_MIN_H,
   computeGridPixelHeight,
+  getCardPage,
   groupCardsIntoRows,
   inferBreakpointFromWidth,
   isCardId,
@@ -45,6 +48,7 @@ import { ArbitrationCard } from '../cards/ArbitrationCard'
 import { ArchimedeaGroupCard } from '../cards/ArchimedeaGroupCard'
 import { ArchonHuntCard } from '../cards/ArchonHuntCard'
 import { AreaBountiesCard } from '../cards/AreaBountiesCard'
+import { Calendar1999Card } from '../cards/Calendar1999Card'
 import {
   CardLayoutProvider,
   deriveHeightTier,
@@ -52,6 +56,7 @@ import {
   type CardLayoutContextValue,
 } from '../cards/CardLayoutContext'
 import { CircuitCard } from '../cards/CircuitCard'
+import { ClanInitiativeCard } from '../cards/ClanInitiativeCard'
 import { FissuresCard } from '../cards/FissuresCard'
 import { FornaxBountiesCard } from '../cards/FornaxBountiesCard'
 import { IncursionsCard } from '../cards/IncursionsCard'
@@ -195,14 +200,81 @@ export function DashboardGrid({
   const voidTraderConfig = useLayoutStore((s) => s.voidTraderConfig)
   const circuitConfig = useLayoutStore((s) => s.circuitConfig)
   const archimedeaConfig = useLayoutStore((s) => s.archimedeaConfig)
+  const calendar1999Config = useLayoutStore((s) => s.calendar1999Config)
+  const focusedCardRequest = useLayoutStore((s) => s.focusedCardRequest)
+  const clearFocusedCard = useLayoutStore((s) => s.clearFocusedCard)
   const commitVisibleLayout = useLayoutStore((s) => s.commitVisibleLayout)
   const resetCardSizeToDefault = useLayoutStore((s) => s.resetCardSizeToDefault)
   const updateVoidTraderConfig = useLayoutStore((s) => s.updateVoidTraderConfig)
   const updateCircuitConfig = useLayoutStore((s) => s.updateCircuitConfig)
   const updateArchimedeaConfig = useLayoutStore((s) => s.updateArchimedeaConfig)
+  const updateCalendar1999Config = useLayoutStore(
+    (s) => s.updateCalendar1999Config,
+  )
   const showAllCards = useLayoutStore((s) => s.showAllCards)
   const setSettingsOpen = useLayoutStore((s) => s.setSettingsOpen)
   const layoutResetRevision = useLayoutStore((s) => s.layoutResetRevision)
+
+  const [focusedHighlightCardId, setFocusedHighlightCardId] =
+    useState<CardId | null>(null)
+
+  // 跨页瞬态卡片定位（focusCard）：切页渲染完成后平滑滚动至目标卡片并给予 1.2s 克制主题描边脉冲反馈；
+  // 若目标卡片已被隐藏，切换至目标页后静默安全结束。
+  useEffect(() => {
+    if (!focusedCardRequest) return
+    const { cardId } = focusedCardRequest
+    if (getCardPage(cardId) !== activePage) return
+
+    if (!cardVisibility[cardId]) {
+      clearFocusedCard()
+      return
+    }
+
+    let raf1 = 0
+    let raf2 = 0
+    let clearTimer: number | null = null
+
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        const el =
+          outerRef.current?.querySelector<HTMLElement>(
+            `[data-card-id="${cardId}"]`,
+          ) ??
+          document.querySelector<HTMLElement>(`[data-card-id="${cardId}"]`)
+        if (!el) {
+          clearFocusedCard()
+          return
+        }
+
+        const headerEl = document.querySelector<HTMLElement>('header')
+        const headerOffset = (headerEl?.getBoundingClientRect().height ?? 64) + 16
+        const targetTop = Math.max(
+          0,
+          window.scrollY + el.getBoundingClientRect().top - headerOffset,
+        )
+        const reducedMotion =
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+        window.scrollTo({
+          top: targetTop,
+          behavior: reducedMotion ? 'auto' : 'smooth',
+        })
+
+        setFocusedHighlightCardId(cardId)
+        clearTimer = window.setTimeout(() => {
+          setFocusedHighlightCardId((cur) => (cur === cardId ? null : cur))
+          clearFocusedCard()
+        }, 1200)
+      })
+    })
+
+    return () => {
+      if (raf1) window.cancelAnimationFrame(raf1)
+      if (raf2) window.cancelAnimationFrame(raf2)
+      if (clearTimer !== null) window.clearTimeout(clearTimer)
+    }
+  }, [focusedCardRequest, activePage, cardVisibility, clearFocusedCard])
 
   // 实时监听网格主容器宽度，为 12 列响应式 Bento 网格提供精准像素宽度
   useEffect(() => {
@@ -504,12 +576,18 @@ export function DashboardGrid({
         }
         return DEFAULT_ARCHIMEDEA_CONFIG.expandedH
       }
+      if (cardId === 'calendar1999') {
+        return calendar1999Config.showEmbeddedBounties
+          ? DEFAULT_CALENDAR_1999_CONFIG.expandedH
+          : DEFAULT_CALENDAR_1999_CONFIG.compactH
+      }
       return fallback
     },
     [
       voidTraderConfig.autoResizeHeight,
       circuitConfig.autoCollapseWhenDone,
       archimedeaConfig.autoCollapseWhenDone,
+      calendar1999Config.showEmbeddedBounties,
       isBaroActive,
       layouts,
     ],
@@ -554,7 +632,9 @@ export function DashboardGrid({
         cardId === 'vendorWeapons' ||
         cardId === 'invasions' ||
         cardId === 'nightwave' ||
-        cardId === 'steelPath'
+        cardId === 'steelPath' ||
+        cardId === 'calendar1999' ||
+        cardId === 'clanInitiative'
           ? 6
           : 4
       const mobilePixelHeight = computeGridPixelHeight(fallback.h)
@@ -767,6 +847,30 @@ export function DashboardGrid({
             isGridMode={isGridMode}
           />
         )
+      case 'calendar1999':
+        return (
+          <Calendar1999Card
+            data={dashboard.calendar1999.data}
+            nowMs={nowMs}
+            isLoading={dashboard.calendar1999.isLoading}
+            error={dashboard.calendar1999.error}
+            onRetry={dashboard.calendar1999.onRetry}
+            isEditMode={cardEditable}
+            isGridMode={isGridMode}
+          />
+        )
+      case 'clanInitiative':
+        return (
+          <ClanInitiativeCard
+            data={dashboard.clanInitiative.data}
+            nowMs={nowMs}
+            isLoading={dashboard.clanInitiative.isLoading}
+            error={dashboard.clanInitiative.error}
+            onRetry={dashboard.clanInitiative.onRetry}
+            isEditMode={cardEditable}
+            isGridMode={isGridMode}
+          />
+        )
       case 'sortie':
         return (
           <SortieCard
@@ -875,9 +979,18 @@ export function DashboardGrid({
     rowAlignOpts?: RowAlignCardOptions,
   ) => {
     const contextValue = buildCardLayoutContext(cardId, isGridMode, rowAlignOpts)
+    const isFocusedHighlight = focusedHighlightCardId === cardId
     return (
       <CardLayoutProvider value={contextValue}>
-        {renderCardContent(cardId, isGridMode)}
+        <div
+          className={
+            isFocusedHighlight
+              ? 'wf-card-focus-pulse h-full min-h-0 min-w-0 rounded-[var(--radius-card)]'
+              : 'contents'
+          }
+        >
+          {renderCardContent(cardId, isGridMode)}
+        </div>
       </CardLayoutProvider>
     )
   }
@@ -1374,6 +1487,16 @@ export function DashboardGrid({
                         updateArchimedeaConfig({ expandedH: nextH })
                       } else {
                         updateArchimedeaConfig({ collapsedH: nextH })
+                      }
+                    } else if (item.i === 'calendar1999') {
+                      const nextH = Math.max(
+                        CALENDAR_1999_COMPACT_MIN_H,
+                        Math.round(item.h),
+                      )
+                      if (calendar1999Config.showEmbeddedBounties) {
+                        updateCalendar1999Config({ expandedH: nextH })
+                      } else {
+                        updateCalendar1999Config({ compactH: nextH })
                       }
                     }
                   }

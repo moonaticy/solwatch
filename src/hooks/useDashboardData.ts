@@ -4,6 +4,7 @@ import {
   getArbysScheduleCached,
   getDataSourceHealth,
   getExportBountiesCached,
+  getExportCalendarUpgradesCached,
   getExportChallengesCached,
   getExportNightwaveCached,
   getExportRegionsCached,
@@ -12,6 +13,7 @@ import {
   getStoredArbysSchedule,
   getStoredBaroItemNames,
   getStoredExportBounties,
+  getStoredExportCalendarUpgrades,
   getStoredExportChallenges,
   getStoredExportNightwave,
   getStoredExportRegions,
@@ -24,11 +26,13 @@ import {
   resolveManifestItemNames,
   saveBaroLastManifest,
   subscribeExportBountiesLoaded,
+  subscribeExportCalendarUpgradesLoaded,
   subscribeExportChallengesLoaded,
   subscribeExportNightwaveLoaded,
   subscribeExportRegionsLoaded,
   subscribeExportRewardsLoaded,
   subscribeZhDictLoaded,
+  type ExportCalendarUpgradesMap,
   type ExportNightwaveMap,
   type ExportRegionsMap,
   type ParsedArbysSchedule,
@@ -53,6 +57,15 @@ import { parseArchimedea } from '../services/parsers/archimedeaParser'
 import { parseArchonHunt } from '../services/parsers/archonHuntParser'
 import { parseAreaBounties } from '../services/parsers/areaBountiesParser'
 import { collectUnmappedRewardTypesFromTables } from '../services/parsers/bountyRewardsParser'
+import {
+  collectCalendarRewardItemTypes,
+  collectCalendarUpgradePaths,
+  parseCalendar1999,
+} from '../services/parsers/calendar1999Parser'
+import {
+  collectClanInitiativeRewardItemTypes,
+  parseClanInitiative,
+} from '../services/parsers/clanInitiativeParser'
 import { parseFissures } from '../services/parsers/fissuresParser'
 import { parseFornaxBounties } from '../services/parsers/fornaxBountiesParser'
 import { parseIncursions } from '../services/parsers/incursionsParser'
@@ -69,6 +82,8 @@ import { parseSyndicates } from '../services/parsers/syndicatesParser'
 import type {
   AlertsData,
   ArbitrationData,
+  Calendar1999Data,
+  ClanInitiativeData,
   FissuresData,
   IncursionsData,
   InvasionsData,
@@ -132,6 +147,8 @@ export interface DashboardDataState {
   syndicates: CardAsyncSlice<SyndicatesData>
   nightwave: CardAsyncSlice<NightwaveData>
   steelPath: CardAsyncSlice<SteelPathShopData>
+  calendar1999: CardAsyncSlice<Calendar1999Data>
+  clanInitiative: CardAsyncSlice<ClanInitiativeData>
   arbitration: CardAsyncSlice<ArbitrationData>
   incursions: CardAsyncSlice<IncursionsData>
   sortie: CardAsyncSlice<SortieData | null>
@@ -165,6 +182,10 @@ export function useDashboardData(nowMs: number): DashboardDataState {
     useState<ExportRewardsMap | null>(() => getStoredExportRewards())
   const [exportNightwave, setExportNightwave] =
     useState<ExportNightwaveMap | null>(() => getStoredExportNightwave())
+  const [exportCalendarUpgrades, setExportCalendarUpgrades] =
+    useState<ExportCalendarUpgradesMap | null>(() =>
+      getStoredExportCalendarUpgrades(),
+    )
   const [rewardItemNames, setRewardItemNames] = useState<
     Record<string, string>
   >(() => getStoredRewardItemNames())
@@ -173,6 +194,10 @@ export function useDashboardData(nowMs: number): DashboardDataState {
   const hasExportChallengesRef = useRef<boolean>(exportChallenges !== null)
   const hasExportRewardsRef = useRef<boolean>(exportRewards !== null)
   const hasExportNightwaveRef = useRef<boolean>(exportNightwave !== null)
+  const hasExportCalendarUpgradesRef = useRef<boolean>(
+    exportCalendarUpgrades !== null,
+  )
+  const fetchedCalendarUpgradeSigRef = useRef<string>('')
   const requestedRewardTypesRef = useRef<Set<string>>(new Set())
 
   const [arbysSchedule, setArbysSchedule] = useState<ParsedArbysSchedule | null>(
@@ -298,6 +323,12 @@ export function useDashboardData(nowMs: number): DashboardDataState {
       hasExportNightwaveRef.current = true
       setExportNightwave(nw)
     })
+    const unsubCalendarUpgrades = subscribeExportCalendarUpgradesLoaded(
+      (upgrades) => {
+        hasExportCalendarUpgradesRef.current = true
+        setExportCalendarUpgrades(upgrades)
+      },
+    )
     return () => {
       unsubRegions()
       unsubDict()
@@ -305,6 +336,7 @@ export function useDashboardData(nowMs: number): DashboardDataState {
       unsubChallenges()
       unsubRewards()
       unsubNightwave()
+      unsubCalendarUpgrades()
     }
   }, [])
 
@@ -645,12 +677,94 @@ export function useDashboardData(nowMs: number): DashboardDataState {
     [minuteBucketMs],
   )
 
-  // 按需解析活跃警报与入侵中尚未命中的物品译名，复用现有 browse.wf / reward 解析缓存
+  const calendar1999Parsed = useMemo(
+    () =>
+      safeParse(
+        () =>
+          parseCalendar1999(
+            worldState,
+            exportChallenges,
+            exportCalendarUpgrades,
+            zhDict,
+            mergedItemNames,
+            minuteBucketMs,
+          ),
+        {
+          seasonCode: null,
+          seasonLabel: '1999',
+          nextSeasonLabel: '',
+          yearIteration: null,
+          cycleKey: '',
+          activationMs: null,
+          expiryMs: null,
+          days: [],
+          isUnsupportedSource: false,
+        },
+      ),
+    [
+      worldState,
+      exportChallenges,
+      exportCalendarUpgrades,
+      zhDict,
+      mergedItemNames,
+      minuteBucketMs,
+    ],
+  )
+
+  const clanInitiativeParsed = useMemo(
+    () =>
+      safeParse(
+        () =>
+          parseClanInitiative(
+            worldState,
+            zhDict,
+            mergedItemNames,
+            minuteBucketMs,
+          ),
+        {
+          currentWeek: null,
+          nextWeek: null,
+          weeklyResetMs: minuteBucketMs,
+          isUnsupportedSource: false,
+        },
+      ),
+    [worldState, zhDict, mergedItemNames, minuteBucketMs],
+  )
+
+  // 仅当实时 WorldState 包含 1999 日历覆写路径且本地裁剪缓存尚未覆盖时，按需拉取并裁剪 ExportUpgrades.json
+  useEffect(() => {
+    if (!worldState) return
+    const upgradePaths = collectCalendarUpgradePaths(worldState)
+    if (upgradePaths.length === 0) return
+    const cached = exportCalendarUpgrades
+    const hasAll =
+      cached !== null &&
+      upgradePaths.every((p) => {
+        if (cached[p]) return true
+        const lower = p.toLowerCase()
+        return Object.keys(cached).some((k) => k.toLowerCase() === lower)
+      })
+    if (hasAll) return
+    const sig = [...upgradePaths].sort().join('|')
+    if (fetchedCalendarUpgradeSigRef.current === sig) return
+    fetchedCalendarUpgradeSigRef.current = sig
+    void getExportCalendarUpgradesCached(
+      hasExportCalendarUpgradesRef.current,
+      upgradePaths,
+    ).then((upgrades) => {
+      hasExportCalendarUpgradesRef.current = true
+      setExportCalendarUpgrades(upgrades)
+    })
+  }, [worldState, exportCalendarUpgrades])
+
+  // 按需解析活跃警报、入侵、1999 日历与氏族每周倡议中尚未命中的物品译名，复用现有 browse.wf / reward 解析缓存
   useEffect(() => {
     if (!worldState) return
     const candidates = [
       ...collectAlertRewardItemTypes(worldState),
       ...collectInvasionRewardItemTypes(worldState),
+      ...collectCalendarRewardItemTypes(worldState),
+      ...collectClanInitiativeRewardItemTypes(worldState),
     ].filter(
       (t) =>
         !mergedItemNames[t] && !requestedRewardTypesRef.current.has(t),
@@ -952,6 +1066,8 @@ export function useDashboardData(nowMs: number): DashboardDataState {
     alertsParsed.value.items.forEach((a) => pushIfFuture(a.expiryMs))
     pushIfFuture(syndicatesParsed.value.expiryMs)
     pushIfFuture(nightwaveParsed.value.weeklyResetMs)
+    pushIfFuture(calendar1999Parsed.value.expiryMs)
+    pushIfFuture(clanInitiativeParsed.value.weeklyResetMs)
     pushIfFuture(sortieParsed.value?.expiryMs)
     pushIfFuture(voidTraderParsed.value?.targetCountdownMs)
     pushIfFuture(endgameParsed.archimedea.deep?.expiryMs)
@@ -973,6 +1089,8 @@ export function useDashboardData(nowMs: number): DashboardDataState {
     alertsParsed.value,
     syndicatesParsed.value.expiryMs,
     nightwaveParsed.value.weeklyResetMs,
+    calendar1999Parsed.value.expiryMs,
+    clanInitiativeParsed.value.weeklyResetMs,
     sortieParsed.value,
     voidTraderParsed.value,
     endgameParsed.archimedea.deep?.expiryMs,
@@ -1114,6 +1232,18 @@ export function useDashboardData(nowMs: number): DashboardDataState {
       data: steelPathParsed.value,
       isLoading: false,
       error: steelPathParsed.parseError,
+      onRetry: retryWorldStateAndDicts,
+    },
+    calendar1999: {
+      data: calendar1999Parsed.value,
+      isLoading: worldStateInitialLoading,
+      error: worldStateFatalError ?? calendar1999Parsed.parseError,
+      onRetry: retryWorldStateAndDicts,
+    },
+    clanInitiative: {
+      data: clanInitiativeParsed.value,
+      isLoading: worldStateInitialLoading,
+      error: worldStateFatalError ?? clanInitiativeParsed.parseError,
       onRetry: retryWorldStateAndDicts,
     },
     arbitration: {

@@ -30,6 +30,7 @@ import {
   migrateLayoutsV31ToV32,
   migrateLayoutsV32ToV33,
   migrateLayoutsV33ToV34,
+  migrateLayoutsV34ToV35,
   scaleLegacy6ColTo12Col,
 } from './layoutMigrations'
 
@@ -50,6 +51,7 @@ export {
   migrateLayoutsV31ToV32,
   migrateLayoutsV32ToV33,
   migrateLayoutsV33ToV34,
+  migrateLayoutsV34ToV35,
 }
 import type {
   BaseSyndicateTag,
@@ -83,6 +85,10 @@ import {
   ARCHIMEDEA_COLLAPSED_MIN_H,
   ARCHIMEDEA_EXPANDED_MAX_H,
   ARCHIMEDEA_EXPANDED_MIN_H,
+  CALENDAR_1999_COMPACT_MAX_H,
+  CALENDAR_1999_COMPACT_MIN_H,
+  CALENDAR_1999_EXPANDED_MAX_H,
+  CALENDAR_1999_EXPANDED_MIN_H,
   CARD_IDS,
   CIRCUIT_COLLAPSED_MAX_H,
   CIRCUIT_COLLAPSED_MIN_H,
@@ -92,6 +98,7 @@ import {
   DEFAULT_ARCHIMEDEA_CONFIG,
   DEFAULT_ARCHIMEDEA_GROUP_CONFIG,
   DEFAULT_ARCHIMEDEA_ORDER,
+  DEFAULT_CALENDAR_1999_CONFIG,
   DEFAULT_VENDOR_WEAPONS_GROUP_CONFIG,
   DEFAULT_VENDOR_WEAPONS_ORDER,
   DEFAULT_AREA_BOUNTIES_CONFIG,
@@ -151,6 +158,7 @@ import {
   type AreaBountySubId,
   type BountyRewardDisplayMode,
   type BuiltInScenePresetId,
+  type Calendar1999Config,
   type CardId,
   type CircuitConfig,
   type CircuitTrackMode,
@@ -214,6 +222,7 @@ interface PersistedLayoutSlice {
   voidTraderConfig: VoidTraderConfig
   circuitConfig: CircuitConfig
   archimedeaConfig: ArchimedeaConfig
+  calendar1999Config: Calendar1999Config
   circuitSingleMode: CircuitTrackMode
   areaBountiesConfig: AreaBountiesConfig
   fornaxBountiesConfig: FornaxBountiesConfig
@@ -254,8 +263,12 @@ export interface LayoutStoreState extends PersistedLayoutSlice {
   layoutResetRevision: number
   /** 配色编辑器实时预览草稿（非持久化瞬态，取消或关闭抽屉时自动清空回滚） */
   draftPaletteSeeds: PaletteSeeds | null
+  /** 跨页瞬态卡片定位请求（非持久化瞬态，滚动高亮后自动清空） */
+  focusedCardRequest: { cardId: CardId; seq: number } | null
 
   setActivePage: (page: DashboardPageId) => void
+  focusCard: (cardId: CardId) => void
+  clearFocusedCard: () => void
   setThemeMode: (mode: ThemeMode) => void
   cycleThemeMode: () => void
   setActivePaletteId: (paletteId: string) => void
@@ -351,6 +364,10 @@ export interface LayoutStoreState extends PersistedLayoutSlice {
   setArchimedeaShowModifierSummary: (show: boolean) => void
   updateArchimedeaConfig: (patch: Partial<ArchimedeaConfig>) => void
   syncArchimedeaHeight: (allDone: boolean) => void
+
+  setCalendar1999ShowEmbeddedBounties: (show: boolean) => void
+  updateCalendar1999Config: (patch: Partial<Calendar1999Config>) => void
+  syncCalendar1999Height: (showEmbeddedBounties: boolean) => void
 
   setAreaBountiesOrder: (nextOrder: readonly AreaBountySubId[]) => void
   setAreaBountySubVisible: (subId: AreaBountySubId, visible: boolean) => void
@@ -576,8 +593,13 @@ function sanitizeScenePresets(
               : sourceVersion < 33
                 ? migrateLayoutsV32ToV33(rec.layouts)
                 : sourceVersion < 34
-                  ? migrateLayoutsV33ToV34(rec.layouts, rec.layouts)
-                  : sanitizeAllLayouts(rec.layouts)
+                  ? migrateLayoutsV34ToV35(
+                      migrateLayoutsV33ToV34(rec.layouts, rec.layouts),
+                      rec.layouts,
+                    )
+                  : sourceVersion < 35
+                    ? migrateLayoutsV34ToV35(rec.layouts, rec.layouts)
+                    : sanitizeAllLayouts(rec.layouts)
 
     result.push({
       id: rawId,
@@ -1507,6 +1529,7 @@ export function migrateLayoutSliceToLatest(
       migratedLayouts,
       sourceVersion,
     ),
+    calendar1999Config: sanitizeCalendar1999Config(raw.calendar1999Config),
     circuitSingleMode: sanitizeTrackMode(raw.circuitSingleMode),
     areaBountiesConfig: {
       ...areaConfig,
@@ -1668,6 +1691,34 @@ function deriveMigratedArchimedeaConfig(
   return sanitized
 }
 
+function cloneDefaultCalendar1999Config(): Calendar1999Config {
+  return { ...DEFAULT_CALENDAR_1999_CONFIG }
+}
+
+function sanitizeCalendar1999Config(raw: unknown): Calendar1999Config {
+  const base = cloneDefaultCalendar1999Config()
+  if (!raw || typeof raw !== 'object') return base
+  const rec = raw as Record<string, unknown>
+  return {
+    showEmbeddedBounties:
+      typeof rec.showEmbeddedBounties === 'boolean'
+        ? rec.showEmbeddedBounties
+        : base.showEmbeddedBounties,
+    compactH: sanitizeVoidTraderHeight(
+      rec.compactH,
+      base.compactH,
+      CALENDAR_1999_COMPACT_MIN_H,
+      CALENDAR_1999_COMPACT_MAX_H,
+    ),
+    expandedH: sanitizeVoidTraderHeight(
+      rec.expandedH,
+      base.expandedH,
+      CALENDAR_1999_EXPANDED_MIN_H,
+      CALENDAR_1999_EXPANDED_MAX_H,
+    ),
+  }
+}
+
 function restoreLayoutsAcrossBreakpoints(
   currentLayouts: AllBreakpointLayouts,
   cardId: CardId,
@@ -1719,6 +1770,7 @@ export const useLayoutStore = create<LayoutStoreState>()(
       voidTraderConfig: cloneDefaultVoidTraderConfig(),
       circuitConfig: cloneDefaultCircuitConfig(),
       archimedeaConfig: cloneDefaultArchimedeaConfig(),
+      calendar1999Config: cloneDefaultCalendar1999Config(),
       circuitSingleMode: 'steel',
       areaBountiesConfig: cloneDefaultAreaBountiesConfig(),
       fornaxBountiesConfig: cloneDefaultFornaxBountiesConfig(),
@@ -1732,9 +1784,22 @@ export const useLayoutStore = create<LayoutStoreState>()(
       isSettingsOpen: false,
       layoutResetRevision: 0,
       draftPaletteSeeds: null,
+      focusedCardRequest: null,
 
       setActivePage: (page) =>
         set({ activePage: sanitizeDashboardPageId(page) }),
+      focusCard: (cardId) =>
+        set((state) => {
+          const targetPage = getCardPage(cardId)
+          return {
+            activePage: targetPage,
+            focusedCardRequest: {
+              cardId,
+              seq: (state.focusedCardRequest?.seq ?? 0) + 1,
+            },
+          }
+        }),
+      clearFocusedCard: () => set({ focusedCardRequest: null }),
       setThemeMode: (mode) => set({ themeMode: sanitizeThemeMode(mode) }),
       cycleThemeMode: () =>
         set((state) => ({
@@ -2582,6 +2647,101 @@ export const useLayoutStore = create<LayoutStoreState>()(
           },
         })),
 
+      setCalendar1999ShowEmbeddedBounties: (show) =>
+        set((state) => ({
+          calendar1999Config: {
+            ...state.calendar1999Config,
+            showEmbeddedBounties: show,
+          },
+        })),
+
+      updateCalendar1999Config: (patch) =>
+        set((state) => ({
+          calendar1999Config: sanitizeCalendar1999Config({
+            ...state.calendar1999Config,
+            ...patch,
+          }),
+        })),
+
+      syncCalendar1999Height: (showEmbeddedBounties) =>
+        set((state) => {
+          const targetH = sanitizeVoidTraderHeight(
+            showEmbeddedBounties
+              ? state.calendar1999Config.expandedH
+              : state.calendar1999Config.compactH,
+            showEmbeddedBounties
+              ? DEFAULT_CALENDAR_1999_CONFIG.expandedH
+              : DEFAULT_CALENDAR_1999_CONFIG.compactH,
+            showEmbeddedBounties
+              ? CALENDAR_1999_EXPANDED_MIN_H
+              : CALENDAR_1999_COMPACT_MIN_H,
+            showEmbeddedBounties
+              ? CALENDAR_1999_EXPANDED_MAX_H
+              : CALENDAR_1999_COMPACT_MAX_H,
+          )
+
+          let changed = false
+          const nextLayouts: AllBreakpointLayouts = { ...state.layouts }
+
+          ;(['lg', 'md'] as const).forEach((bp) => {
+            const bpMap = state.layouts[bp]
+            const cal = bpMap.calendar1999
+            if (!cal || cal.w < 8 || cal.h === targetH) return
+
+            changed = true
+            const oldTop = cal.y
+            const oldBottom = cal.y + cal.h
+            const deltaH = targetH - cal.h
+            const updatedMap = {
+              ...bpMap,
+              calendar1999: {
+                ...cal,
+                h: targetH,
+              },
+            }
+
+            const pageIds = PAGE_CARD_IDS[getCardPage('calendar1999')]
+            let effectiveShift = deltaH
+            if (deltaH < 0) {
+              let maxSiblingBottom = oldTop + targetH
+              pageIds.forEach((cardId) => {
+                if (cardId === 'calendar1999') return
+                const sibling = bpMap[cardId]
+                if (!sibling) return
+                if (sibling.y < oldBottom && sibling.y + sibling.h > oldTop) {
+                  maxSiblingBottom = Math.max(
+                    maxSiblingBottom,
+                    sibling.y + sibling.h,
+                  )
+                }
+              })
+              effectiveShift = Math.min(
+                0,
+                Math.max(deltaH, maxSiblingBottom - oldBottom),
+              )
+            }
+
+            if (effectiveShift !== 0) {
+              pageIds.forEach((cardId) => {
+                if (cardId === 'calendar1999') return
+                const item = bpMap[cardId]
+                if (!item) return
+                if (item.y >= oldBottom) {
+                  updatedMap[cardId] = {
+                    ...item,
+                    y: Math.max(0, item.y + effectiveShift),
+                  }
+                }
+              })
+            }
+
+            nextLayouts[bp] = updatedMap
+          })
+
+          if (!changed) return state
+          return { layouts: nextLayouts }
+        }),
+
       updateArchimedeaConfig: (patch) =>
         set((state) => ({
           archimedeaConfig: sanitizeArchimedeaConfig({
@@ -3303,6 +3463,7 @@ export const useLayoutStore = create<LayoutStoreState>()(
           voidTraderConfig: cloneDefaultVoidTraderConfig(),
           circuitConfig: cloneDefaultCircuitConfig(),
           archimedeaConfig: cloneDefaultArchimedeaConfig(),
+          calendar1999Config: cloneDefaultCalendar1999Config(),
           activeScenePresetId: 'default',
           layoutResetRevision: state.layoutResetRevision + 1,
         })),
@@ -3365,6 +3526,7 @@ export const useLayoutStore = create<LayoutStoreState>()(
         voidTraderConfig: state.voidTraderConfig,
         circuitConfig: state.circuitConfig,
         archimedeaConfig: state.archimedeaConfig,
+        calendar1999Config: state.calendar1999Config,
         circuitSingleMode: state.circuitSingleMode,
         areaBountiesConfig: state.areaBountiesConfig,
         fornaxBountiesConfig: state.fornaxBountiesConfig,
@@ -3449,6 +3611,9 @@ export const useLayoutStore = create<LayoutStoreState>()(
           voidTraderConfig: sanitizeVoidTraderConfig(raw.voidTraderConfig),
           circuitConfig: sanitizeCircuitConfig(raw.circuitConfig),
           archimedeaConfig: sanitizeArchimedeaConfig(raw.archimedeaConfig),
+          calendar1999Config: sanitizeCalendar1999Config(
+            raw.calendar1999Config,
+          ),
           circuitSingleMode: sanitizeTrackMode(raw.circuitSingleMode),
           areaBountiesConfig: sanitizeAreaBountiesConfig(
             raw.areaBountiesConfig,
@@ -3476,6 +3641,7 @@ export const useLayoutStore = create<LayoutStoreState>()(
           isSettingsOpen: false,
           layoutResetRevision: 0,
           draftPaletteSeeds: null,
+          focusedCardRequest: null,
         }
       },
     },

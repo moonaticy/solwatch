@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { Clock, RefreshCw, Star } from 'lucide-react'
+import { ArrowUpRight, Clock, RefreshCw, Star } from 'lucide-react'
 import {
   resolveInheritedMissionFilter,
   resolveInheritedMissionList,
@@ -237,6 +237,7 @@ export function AreaBountiesCard({
   const resetAreaBountySubFilter = useLayoutStore(
     (s) => s.resetAreaBountySubFilter,
   )
+  const focusCard = useLayoutStore((s) => s.focusCard)
   const setCardVisible = useLayoutStore((s) => s.setCardVisible)
 
   const rewardDisplayMode: AreaBountyRewardDisplayMode =
@@ -862,6 +863,23 @@ export function AreaBountiesCard({
                 </div>
 
                 <div className="flex shrink-0 items-center gap-1">
+                  {isHex && (
+                    <button
+                      type="button"
+                      data-no-drag="true"
+                      disabled={isEditMode && isGridMode}
+                      onClick={() => focusCard('calendar1999')}
+                      title="跳转到长期信息页的 1999 日历卡片"
+                      className="wf-meta inline-flex h-6 shrink-0 cursor-pointer items-center gap-0.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2 font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--bg-panel)] hover:text-[var(--accent-text)] disabled:pointer-events-none disabled:opacity-50"
+                    >
+                      <span>1999 日历</span>
+                      <ArrowUpRight
+                        className="h-3 w-3 shrink-0"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  )}
+
                   {isZariman && hub.activeFaction && (
                     <span
                       data-sem-tone={
