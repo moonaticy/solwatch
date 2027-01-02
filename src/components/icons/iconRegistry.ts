@@ -49,6 +49,11 @@ export type PermanentModuleIconId =
   | 'module-baro'
   | 'module-archon'
   | 'module-vendor'
+  | 'module-alerts'
+  | 'module-invasions'
+  | 'module-syndicates'
+  | 'module-nightwave'
+  | 'module-steel-path'
 
 export type ModuleIconId = PermanentModuleIconId
 
@@ -73,6 +78,11 @@ export const CARD_MODULE_ICON_ID: Record<CardId, ModuleIconId> = {
   voidTrader: 'module-baro',
   vendorWeapons: 'module-vendor',
   archonHunt: 'module-archon',
+  alerts: 'module-alerts',
+  invasions: 'module-invasions',
+  syndicates: 'module-syndicates',
+  nightwave: 'module-nightwave',
+  steelPath: 'module-steel-path',
 }
 
 export interface GameIconMetaOverride {

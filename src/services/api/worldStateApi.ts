@@ -59,6 +59,21 @@ const CONSUMED_SYNDICATE_TAGS = new Set<string>([
   'EntratiLabSyndicate',
   'HexSyndicate',
   'TauFornaxSyndicate',
+  'SteelMeridianSyndicate',
+  'ArbitersSyndicate',
+  'CephalonSudaSyndicate',
+  'PerrinSyndicate',
+  'RedVeilSyndicate',
+  'NewLokaSyndicate',
+])
+
+const BASE_SYNDICATE_TAGS = new Set<string>([
+  'SteelMeridianSyndicate',
+  'ArbitersSyndicate',
+  'CephalonSudaSyndicate',
+  'PerrinSyndicate',
+  'RedVeilSyndicate',
+  'NewLokaSyndicate',
 ])
 
 export interface StoredWorldStateSnapshot {
@@ -95,6 +110,9 @@ export function compactWorldStateForSnapshot(
       }
       if (s.Activation !== undefined) slim.Activation = s.Activation
       if (s.Expiry !== undefined) slim.Expiry = s.Expiry
+      if (BASE_SYNDICATE_TAGS.has(s.Tag) && Array.isArray(s.Nodes) && s.Nodes.length > 0) {
+        slim.Nodes = s.Nodes.filter((n): n is string => typeof n === 'string' && n.length > 0)
+      }
       if (Array.isArray(s.Jobs) && s.Jobs.length > 0) {
         slim.Jobs = s.Jobs.map((job) => ({
           jobType: job.jobType,
@@ -186,6 +204,81 @@ export function compactWorldStateForSnapshot(
           : undefined,
       }),
     )
+  }
+
+  if (Array.isArray(raw.Alerts)) {
+    compacted.Alerts = raw.Alerts.map((a) => ({
+      _id: a._id,
+      Activation: a.Activation,
+      Expiry: a.Expiry,
+      Tag: a.Tag,
+      ForceUnlock: a.ForceUnlock,
+      MissionInfo: a.MissionInfo
+        ? {
+            descText: a.MissionInfo.descText,
+            location: a.MissionInfo.location,
+            missionType: a.MissionInfo.missionType,
+            faction: a.MissionInfo.faction,
+            missionReward: a.MissionInfo.missionReward,
+            minEnemyLevel: a.MissionInfo.minEnemyLevel,
+            maxEnemyLevel: a.MissionInfo.maxEnemyLevel,
+            maxWaveNum: a.MissionInfo.maxWaveNum,
+            nightmare: a.MissionInfo.nightmare,
+            archwingRequired: a.MissionInfo.archwingRequired,
+          }
+        : undefined,
+    }))
+  }
+
+  if (Array.isArray(raw.Invasions)) {
+    compacted.Invasions = raw.Invasions.filter((inv) => inv && !inv.Completed).map(
+      (inv) => ({
+        _id: inv._id,
+        Faction: inv.Faction,
+        DefenderFaction: inv.DefenderFaction,
+        Node: inv.Node,
+        Count: inv.Count,
+        Goal: inv.Goal,
+        LocTag: inv.LocTag,
+        Completed: inv.Completed,
+        AttackerReward: inv.AttackerReward,
+        DefenderReward: inv.DefenderReward,
+        Activation: inv.Activation,
+      }),
+    )
+  }
+
+  if (Array.isArray(raw.ProjectPct)) {
+    compacted.ProjectPct = raw.ProjectPct.filter(
+      (n): n is number => typeof n === 'number' && Number.isFinite(n),
+    )
+  }
+
+  if (raw.SeasonInfo && typeof raw.SeasonInfo === 'object') {
+    compacted.SeasonInfo = {
+      Activation: raw.SeasonInfo.Activation,
+      Expiry: raw.SeasonInfo.Expiry,
+      AffiliationTag: raw.SeasonInfo.AffiliationTag,
+      Season: raw.SeasonInfo.Season,
+      Phase: raw.SeasonInfo.Phase,
+      ActiveChallenges: Array.isArray(raw.SeasonInfo.ActiveChallenges)
+        ? raw.SeasonInfo.ActiveChallenges.map((c) => ({
+            _id: c._id,
+            Daily: c.Daily,
+            Activation: c.Activation,
+            Expiry: c.Expiry,
+            Challenge: c.Challenge,
+          }))
+        : undefined,
+    }
+  }
+
+  if (Array.isArray(raw.KnownCalendarSeasons)) {
+    compacted.KnownCalendarSeasons = raw.KnownCalendarSeasons
+  }
+
+  if (Array.isArray(raw.WeeklyVaultBonusRewards)) {
+    compacted.WeeklyVaultBonusRewards = raw.WeeklyVaultBonusRewards
   }
 
   if (Array.isArray(raw.Conquests)) {

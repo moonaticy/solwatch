@@ -40,6 +40,7 @@ import {
   type GridBreakpoint,
 } from '../../store/defaultLayouts'
 import { useLayoutStore } from '../../store/useLayoutStore'
+import { AlertsCard } from '../cards/AlertsCard'
 import { ArbitrationCard } from '../cards/ArbitrationCard'
 import { ArchimedeaGroupCard } from '../cards/ArchimedeaGroupCard'
 import { ArchonHuntCard } from '../cards/ArchonHuntCard'
@@ -54,9 +55,13 @@ import { CircuitCard } from '../cards/CircuitCard'
 import { FissuresCard } from '../cards/FissuresCard'
 import { FornaxBountiesCard } from '../cards/FornaxBountiesCard'
 import { IncursionsCard } from '../cards/IncursionsCard'
+import { InvasionsCard } from '../cards/InvasionsCard'
+import { NightwaveCard } from '../cards/NightwaveCard'
 import { OpenWorldsCard } from '../cards/OpenWorldsCard'
 import { PlainBountiesCard } from '../cards/PlainBountiesCard'
 import { SortieCard } from '../cards/SortieCard'
+import { SteelPathShopCard } from '../cards/SteelPathShopCard'
+import { SyndicatesCard } from '../cards/SyndicatesCard'
 import { VendorWeaponsCard } from '../cards/VendorWeaponsCard'
 import { VoidTraderCard } from '../cards/VoidTraderCard'
 import type { ShredderDockHandle } from '../ui/ShredderDock'
@@ -545,7 +550,10 @@ export function DashboardGrid({
         cardId === 'circuit' ||
         cardId === 'archonHunt' ||
         cardId === 'voidTrader' ||
-        cardId === 'vendorWeapons'
+        cardId === 'vendorWeapons' ||
+        cardId === 'invasions' ||
+        cardId === 'nightwave' ||
+        cardId === 'steelPath'
           ? 6
           : 4
       const mobilePixelHeight = computeGridPixelHeight(fallback.h)
@@ -698,6 +706,62 @@ export function DashboardGrid({
             isLoading={dashboard.arbitration.isLoading}
             error={dashboard.arbitration.error}
             onRetry={dashboard.arbitration.onRetry}
+            isEditMode={cardEditable}
+            isGridMode={isGridMode}
+          />
+        )
+      case 'alerts':
+        return (
+          <AlertsCard
+            data={dashboard.alerts.data}
+            nowMs={nowMs}
+            isLoading={dashboard.alerts.isLoading}
+            error={dashboard.alerts.error}
+            onRetry={dashboard.alerts.onRetry}
+            isEditMode={cardEditable}
+            isGridMode={isGridMode}
+          />
+        )
+      case 'invasions':
+        return (
+          <InvasionsCard
+            data={dashboard.invasions.data}
+            isLoading={dashboard.invasions.isLoading}
+            error={dashboard.invasions.error}
+            onRetry={dashboard.invasions.onRetry}
+            isEditMode={cardEditable}
+            isGridMode={isGridMode}
+          />
+        )
+      case 'syndicates':
+        return (
+          <SyndicatesCard
+            data={dashboard.syndicates.data}
+            nowMs={nowMs}
+            isLoading={dashboard.syndicates.isLoading}
+            error={dashboard.syndicates.error}
+            onRetry={dashboard.syndicates.onRetry}
+            isEditMode={cardEditable}
+            isGridMode={isGridMode}
+          />
+        )
+      case 'nightwave':
+        return (
+          <NightwaveCard
+            data={dashboard.nightwave.data}
+            nowMs={nowMs}
+            isLoading={dashboard.nightwave.isLoading}
+            error={dashboard.nightwave.error}
+            onRetry={dashboard.nightwave.onRetry}
+            isEditMode={cardEditable}
+            isGridMode={isGridMode}
+          />
+        )
+      case 'steelPath':
+        return (
+          <SteelPathShopCard
+            data={dashboard.steelPath.data}
+            nowMs={nowMs}
             isEditMode={cardEditable}
             isGridMode={isGridMode}
           />

@@ -17,6 +17,7 @@ import {
   GRID_MAX_Y,
   GRID_V31_TO_V32_SCALE,
   LAYOUT_SCHEMA_VERSION,
+  PAGE_CARD_IDS,
   buildBuiltInScenePresetLayouts,
   cloneDefaultLayouts,
   sanitizeAllLayouts,
@@ -52,6 +53,11 @@ const LEGACY_6COL_LAYOUT_V28: BreakpointLayoutMap = {
   archonHunt: { i: 'archonHunt', x: 0, y: 143, w: 2, h: 13, minW: 2, maxW: 6, minH: 4 },
   sortie: { i: 'sortie', x: 2, y: 143, w: 2, h: 13, minW: 2, maxW: 3, minH: 7 },
   incursions: { i: 'incursions', x: 4, y: 143, w: 2, h: 13, minW: 2, maxW: 3, minH: 7 },
+  alerts: { i: 'alerts', x: 0, y: 176, w: 2, h: 15, minW: 2, maxW: 3, minH: 4 },
+  invasions: { i: 'invasions', x: 2, y: 176, w: 4, h: 15, minW: 2, maxW: 6, minH: 6 },
+  syndicates: { i: 'syndicates', x: 0, y: 191, w: 2, h: 15, minW: 2, maxW: 3, minH: 6 },
+  nightwave: { i: 'nightwave', x: 0, y: 206, w: 6, h: 15, minW: 2, maxW: 6, minH: 6 },
+  steelPath: { i: 'steelPath', x: 0, y: 221, w: 3, h: 9, minW: 2, maxW: 6, minH: 5 },
 }
 
 const LEGACY_SM_LAYOUT_V28: BreakpointLayoutMap = {
@@ -68,6 +74,11 @@ const LEGACY_SM_LAYOUT_V28: BreakpointLayoutMap = {
   archonHunt: { i: 'archonHunt', x: 0, y: 175, w: 1, h: 13, minW: 1, maxW: 2, minH: 4 },
   sortie: { i: 'sortie', x: 1, y: 175, w: 1, h: 13, minW: 1, maxW: 2, minH: 7 },
   incursions: { i: 'incursions', x: 0, y: 188, w: 2, h: 11, minW: 1, maxW: 2, minH: 7 },
+  alerts: { i: 'alerts', x: 0, y: 219, w: 1, h: 15, minW: 1, maxW: 2, minH: 4 },
+  invasions: { i: 'invasions', x: 0, y: 234, w: 2, h: 15, minW: 1, maxW: 2, minH: 6 },
+  syndicates: { i: 'syndicates', x: 1, y: 219, w: 1, h: 15, minW: 1, maxW: 2, minH: 6 },
+  nightwave: { i: 'nightwave', x: 0, y: 249, w: 2, h: 15, minW: 1, maxW: 2, minH: 6 },
+  steelPath: { i: 'steelPath', x: 0, y: 264, w: 2, h: 9, minW: 1, maxW: 2, minH: 5 },
 }
 
 const LEGACY_XS_LAYOUT_V28: BreakpointLayoutMap = {
@@ -84,6 +95,11 @@ const LEGACY_XS_LAYOUT_V28: BreakpointLayoutMap = {
   archonHunt: { i: 'archonHunt', x: 0, y: 175, w: 1, h: 13, minW: 1, maxW: 1, minH: 4 },
   sortie: { i: 'sortie', x: 0, y: 188, w: 1, h: 13, minW: 1, maxW: 1, minH: 7 },
   incursions: { i: 'incursions', x: 0, y: 201, w: 1, h: 13, minW: 1, maxW: 1, minH: 7 },
+  alerts: { i: 'alerts', x: 0, y: 234, w: 1, h: 15, minW: 1, maxW: 1, minH: 4 },
+  invasions: { i: 'invasions', x: 0, y: 249, w: 1, h: 15, minW: 1, maxW: 1, minH: 6 },
+  syndicates: { i: 'syndicates', x: 0, y: 264, w: 1, h: 15, minW: 1, maxW: 1, minH: 6 },
+  nightwave: { i: 'nightwave', x: 0, y: 279, w: 1, h: 15, minW: 1, maxW: 1, minH: 6 },
+  steelPath: { i: 'steelPath', x: 0, y: 294, w: 1, h: 9, minW: 1, maxW: 1, minH: 5 },
 }
 
 const LEGACY_DEFAULT_LAYOUTS_V28: AllBreakpointLayouts = {
@@ -107,6 +123,11 @@ const LEGACY_12COL_LAYOUT_V31: BreakpointLayoutMap = {
   vendorWeapons: { i: 'vendorWeapons', x: 0, y: 150, w: 6, h: 15, minW: 4, maxW: 12, minH: 7 },
   archonHunt: { i: 'archonHunt', x: 6, y: 150, w: 3, h: 15, minW: 3, maxW: 12, minH: 4 },
   sortie: { i: 'sortie', x: 9, y: 150, w: 3, h: 15, minW: 3, maxW: 6, minH: 7 },
+  alerts: { i: 'alerts', x: 0, y: 165, w: 3, h: 15, minW: 3, maxW: 6, minH: 4 },
+  invasions: { i: 'invasions', x: 3, y: 165, w: 6, h: 15, minW: 4, maxW: 12, minH: 6 },
+  syndicates: { i: 'syndicates', x: 9, y: 165, w: 3, h: 15, minW: 3, maxW: 6, minH: 6 },
+  nightwave: { i: 'nightwave', x: 0, y: 180, w: 12, h: 15, minW: 4, maxW: 12, minH: 6 },
+  steelPath: { i: 'steelPath', x: 0, y: 195, w: 6, h: 9, minW: 3, maxW: 12, minH: 5 },
 }
 
 const LEGACY_SM_LAYOUT_V31: BreakpointLayoutMap = {
@@ -123,6 +144,11 @@ const LEGACY_SM_LAYOUT_V31: BreakpointLayoutMap = {
   vendorWeapons: { i: 'vendorWeapons', x: 0, y: 184, w: 2, h: 15, minW: 1, maxW: 2, minH: 7 },
   archonHunt: { i: 'archonHunt', x: 0, y: 199, w: 1, h: 15, minW: 1, maxW: 2, minH: 4 },
   sortie: { i: 'sortie', x: 1, y: 199, w: 1, h: 15, minW: 1, maxW: 2, minH: 7 },
+  alerts: { i: 'alerts', x: 0, y: 214, w: 1, h: 15, minW: 1, maxW: 2, minH: 4 },
+  invasions: { i: 'invasions', x: 0, y: 229, w: 2, h: 15, minW: 1, maxW: 2, minH: 6 },
+  syndicates: { i: 'syndicates', x: 1, y: 214, w: 1, h: 15, minW: 1, maxW: 2, minH: 6 },
+  nightwave: { i: 'nightwave', x: 0, y: 244, w: 2, h: 15, minW: 1, maxW: 2, minH: 6 },
+  steelPath: { i: 'steelPath', x: 0, y: 259, w: 2, h: 9, minW: 1, maxW: 2, minH: 5 },
 }
 
 const LEGACY_XS_LAYOUT_V31: BreakpointLayoutMap = {
@@ -139,6 +165,11 @@ const LEGACY_XS_LAYOUT_V31: BreakpointLayoutMap = {
   vendorWeapons: { i: 'vendorWeapons', x: 0, y: 199, w: 1, h: 15, minW: 1, maxW: 1, minH: 7 },
   archonHunt: { i: 'archonHunt', x: 0, y: 214, w: 1, h: 15, minW: 1, maxW: 1, minH: 4 },
   sortie: { i: 'sortie', x: 0, y: 229, w: 1, h: 15, minW: 1, maxW: 1, minH: 7 },
+  alerts: { i: 'alerts', x: 0, y: 244, w: 1, h: 15, minW: 1, maxW: 1, minH: 4 },
+  invasions: { i: 'invasions', x: 0, y: 259, w: 1, h: 15, minW: 1, maxW: 1, minH: 6 },
+  syndicates: { i: 'syndicates', x: 0, y: 274, w: 1, h: 15, minW: 1, maxW: 1, minH: 6 },
+  nightwave: { i: 'nightwave', x: 0, y: 289, w: 1, h: 15, minW: 1, maxW: 1, minH: 6 },
+  steelPath: { i: 'steelPath', x: 0, y: 304, w: 1, h: 9, minW: 1, maxW: 1, minH: 5 },
 }
 
 const LEGACY_DEFAULT_LAYOUTS_V31: AllBreakpointLayouts = {
@@ -219,8 +250,13 @@ function cloneLegacyBreakpointMap(map: BreakpointLayoutMap): BreakpointLayoutMap
     plainBounties: { ...map.plainBounties },
     archimedea: { ...map.archimedea },
     arbitration: { ...map.arbitration },
+    alerts: { ...map.alerts },
+    invasions: { ...map.invasions },
     sortie: { ...map.sortie },
     incursions: { ...map.incursions },
+    syndicates: { ...map.syndicates },
+    nightwave: { ...map.nightwave },
+    steelPath: { ...map.steelPath },
     voidTrader: { ...map.voidTrader },
     vendorWeapons: { ...map.vendorWeapons },
     circuit: { ...map.circuit },
@@ -1927,8 +1963,238 @@ export function migrateLayoutsV32ToV33(
   return buildBuiltInScenePresetLayouts('default', sanitizedPrev)
 }
 
+/** 按独立页面（realtime / longterm）分别执行防重叠消解，避免双页各自 y=0 互相干扰 */
+function resolvePerPageAntiOverlapOrder(
+  bpMap: BreakpointLayoutMap,
+  priorityIds: readonly CardId[] = [],
+  maxY: number = GRID_MAX_Y,
+): BreakpointLayoutMap {
+  const prioritySet = new Set<CardId>(priorityIds)
+  const nextMap = { ...bpMap }
+
+  ;(['realtime', 'longterm'] as const).forEach((pageId) => {
+    const ordered = PAGE_CARD_IDS[pageId]
+      .map((id) => nextMap[id])
+      .sort((a, b) => {
+        if (a.y !== b.y) return a.y - b.y
+        const aPrio = prioritySet.has(a.i) ? 0 : 1
+        const bPrio = prioritySet.has(b.i) ? 0 : 1
+        if (aPrio !== bPrio) return aPrio - bPrio
+        return a.x - b.x
+      })
+
+    const placed: SavedCardLayout[] = []
+    for (const item of ordered) {
+      const adjusted = { ...item }
+      let guard = 0
+      while (placed.some((p) => layoutRectsOverlap(adjusted, p)) && guard < 120) {
+        let nextY = adjusted.y + 1
+        for (const p of placed) {
+          if (layoutRectsOverlap(adjusted, p)) {
+            nextY = Math.max(nextY, p.y + p.h)
+          }
+        }
+        adjusted.y = Math.min(maxY, nextY)
+        guard += 1
+      }
+      placed.push(adjusted)
+      nextMap[adjusted.i] = adjusted
+    }
+  })
+
+  return nextMap
+}
+
+const PHASE2_NEW_CARD_IDS: readonly CardId[] = [
+  'alerts',
+  'invasions',
+  'syndicates',
+  'nightwave',
+  'steelPath',
+]
+
 /**
- * 执行 v12..v32 → v33 全量链式布局迁移（严禁跳级，确保任意历史版本存档无损升级）
+ * v33 -> v34 无损增量迁移（安全注入 Phase 2 新增 5 张主卡：alerts / invasions / syndicates / nightwave / steelPath）：
+ * - 严格保留老用户已自定义的旧 13 张卡片排版坐标与尺寸，绝不覆盖重置；
+ * - 仅对原始存档中缺失的新卡按双页安全坐标注入：
+ *   - 实时信息页：alerts(3) + invasions(6) 优先紧接 arbitration 右侧，冲突时自动顺排底部；
+ *   - 长期信息页：syndicates(3) 优先紧接 sortie 右侧（x=9），nightwave(12) 与 steelPath(6) 插入 voidTrader 上方（同步下移 voidTrader），冲突时自动消解重叠。
+ */
+export function migrateLayoutsV33ToV34(
+  rawLayouts: unknown,
+  originalRawLayouts: unknown = rawLayouts,
+): AllBreakpointLayouts {
+  const originalRecord =
+    originalRawLayouts && typeof originalRawLayouts === 'object'
+      ? (originalRawLayouts as Partial<
+          Record<GridBreakpoint, Record<string, Partial<SavedCardLayout>>>
+        >)
+      : null
+
+  const layouts = sanitizeAllLayouts(rawLayouts)
+
+  GRID_BREAKPOINT_KEYS.forEach((bp) => {
+    const bpOriginal = originalRecord?.[bp]
+    const hasOriginal = Boolean(bpOriginal && typeof bpOriginal === 'object')
+    const missingIds = PHASE2_NEW_CARD_IDS.filter(
+      (id) =>
+        !hasOriginal ||
+        !bpOriginal?.[id] ||
+        typeof bpOriginal[id] !== 'object',
+    )
+    if (missingIds.length === 0) return
+
+    const bpMap = { ...layouts[bp] }
+    const defaults = DEFAULT_LAYOUTS[bp]
+    const missingSet = new Set<CardId>(missingIds)
+
+    const isDesktop = bp === 'lg' || bp === 'md'
+
+    // 1. 实时信息页注入 alerts & invasions
+    const realtimeExisting = PAGE_CARD_IDS.realtime
+      .filter((id) => !missingSet.has(id))
+      .map((id) => bpMap[id])
+
+    if (isDesktop) {
+      const arbi = bpMap.arbitration
+      const placedNewRealtime: SavedCardLayout[] = []
+
+      if (missingSet.has('alerts')) {
+        const cand: SavedCardLayout = {
+          ...defaults.alerts,
+          x: 3,
+          y: arbi.y,
+          w: defaults.alerts.w,
+          h: arbi.h,
+        }
+        const overlaps = realtimeExisting.some((item) =>
+          layoutRectsOverlap(cand, item),
+        )
+        if (!overlaps) {
+          bpMap.alerts = cand
+        } else {
+          const maxBottom = realtimeExisting.reduce(
+            (m, it) => Math.max(m, it.y + it.h),
+            0,
+          )
+          bpMap.alerts = {
+            ...defaults.alerts,
+            x: 0,
+            y: Math.min(GRID_MAX_Y, maxBottom),
+          }
+        }
+        placedNewRealtime.push(bpMap.alerts)
+      }
+
+      if (missingSet.has('invasions')) {
+        const allRealtimePlaced = [...realtimeExisting, ...placedNewRealtime]
+        const cand: SavedCardLayout = {
+          ...defaults.invasions,
+          x: 6,
+          y: arbi.y,
+          w: defaults.invasions.w,
+          h: arbi.h,
+        }
+        const overlaps = allRealtimePlaced.some((item) =>
+          layoutRectsOverlap(cand, item),
+        )
+        if (!overlaps) {
+          bpMap.invasions = cand
+        } else {
+          const maxBottom = allRealtimePlaced.reduce(
+            (m, it) => Math.max(m, it.y + it.h),
+            0,
+          )
+          bpMap.invasions = {
+            ...defaults.invasions,
+            x: 0,
+            y: Math.min(GRID_MAX_Y, maxBottom),
+          }
+        }
+      }
+    }
+
+    // 2. 长期信息页注入 syndicates / nightwave / steelPath
+    const longtermExisting = PAGE_CARD_IDS.longterm
+      .filter((id) => !missingSet.has(id))
+      .map((id) => bpMap[id])
+
+    if (isDesktop) {
+      if (missingSet.has('syndicates')) {
+        const sortie = bpMap.sortie
+        const cand: SavedCardLayout = {
+          ...defaults.syndicates,
+          x: 9,
+          y: sortie.y,
+          w: defaults.syndicates.w,
+          h: sortie.h,
+        }
+        const overlaps = longtermExisting.some((item) =>
+          layoutRectsOverlap(cand, item),
+        )
+        if (!overlaps) {
+          bpMap.syndicates = cand
+        } else {
+          const maxBottom = longtermExisting.reduce(
+            (m, it) => Math.max(m, it.y + it.h),
+            0,
+          )
+          bpMap.syndicates = {
+            ...defaults.syndicates,
+            x: 0,
+            y: Math.min(GRID_MAX_Y, maxBottom),
+          }
+        }
+      }
+
+      // 将 nightwave(12) 与 steelPath(6) 插入 voidTrader 原位置上方，顺移 voidTrader 及更下方卡片
+      const needNightwave = missingSet.has('nightwave')
+      const needSteelPath = missingSet.has('steelPath')
+      if (needNightwave || needSteelPath) {
+        const vt = bpMap.voidTrader
+        const insertY = vt ? vt.y : defaults.nightwave.y
+        const addedH =
+          (needNightwave ? defaults.nightwave.h : 0) +
+          (needSteelPath ? defaults.steelPath.h : 0)
+
+        PAGE_CARD_IDS.longterm.forEach((id) => {
+          if (id === 'nightwave' || id === 'steelPath') return
+          const item = bpMap[id]
+          if (item && item.y >= insertY) {
+            bpMap[id] = {
+              ...item,
+              y: Math.min(GRID_MAX_Y, item.y + addedH),
+            }
+          }
+        })
+
+        let cursorY = insertY
+        if (needNightwave) {
+          bpMap.nightwave = {
+            ...defaults.nightwave,
+            x: 0,
+            y: Math.min(GRID_MAX_Y, cursorY),
+          }
+          cursorY += defaults.nightwave.h
+        }
+        if (needSteelPath) {
+          bpMap.steelPath = {
+            ...defaults.steelPath,
+            x: 0,
+            y: Math.min(GRID_MAX_Y, cursorY),
+          }
+        }
+      }
+    }
+
+    layouts[bp] = resolvePerPageAntiOverlapOrder(bpMap, [], GRID_MAX_Y)
+  })
+
+  return layouts
+}
+
+/**
+ * 执行 v12..v33 → v34 全量链式布局迁移（严禁跳级，确保任意历史版本存档无损升级）
  */
 export function migrateLayoutsChainToLatest(
   rawLayouts: unknown,
@@ -1969,6 +2235,8 @@ export function migrateLayoutsChainToLatest(
   }
   if (sourceVersion <= 32) {
     current = migrateLayoutsV32ToV33(current)
+  } else if (sourceVersion === 33) {
+    current = migrateLayoutsV33ToV34(current, rawLayouts)
   }
   return current as AllBreakpointLayouts
 }

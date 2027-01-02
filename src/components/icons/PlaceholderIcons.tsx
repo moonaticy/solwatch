@@ -413,6 +413,85 @@ function ModuleBaroPlaceholder(props: PlaceholderIconProps) {
   )
 }
 
+/** 警报：星际预警三角棱标徽记（1.75px 轻 Duotone） */
+function ModuleAlertsPlaceholder(props: PlaceholderIconProps) {
+  return (
+    <SvgBase {...props}>
+      <path
+        d="M12 3.5L20.2 18.5H3.8L12 3.5Z"
+        fill="currentColor"
+        fillOpacity="0.13"
+      />
+      <path d="M12 9.2V13.4" />
+      <circle cx="12" cy="16" r="1.05" fill="currentColor" stroke="none" />
+    </SvgBase>
+  )
+}
+
+/** 入侵：双阵营交锋对盾徽记（1.75px 轻 Duotone） */
+function ModuleInvasionsPlaceholder(props: PlaceholderIconProps) {
+  return (
+    <SvgBase {...props}>
+      <polygon
+        points="12,3.5 19.5,8.5 12,20.5 4.5,8.5"
+        fill="currentColor"
+        fillOpacity="0.12"
+      />
+      <path d="M12 3.5V20.5" strokeOpacity="0.75" />
+      <path d="M7.5 10.5H16.5" strokeOpacity="0.75" />
+    </SvgBase>
+  )
+}
+
+/** 集团任务：六芒集团勋章徽记（1.75px 轻 Duotone） */
+function ModuleSyndicatesPlaceholder(props: PlaceholderIconProps) {
+  return (
+    <SvgBase {...props}>
+      <polygon
+        points="12,3 19.2,7.2 19.2,16.8 12,21 4.8,16.8 4.8,7.2"
+        fill="currentColor"
+        fillOpacity="0.13"
+      />
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 3V9M12 15V21" strokeOpacity="0.6" />
+    </SvgBase>
+  )
+}
+
+/** 午夜电波：声波电台频率徽记（1.75px 轻 Duotone） */
+function ModuleNightwavePlaceholder(props: PlaceholderIconProps) {
+  return (
+    <SvgBase {...props}>
+      <circle
+        cx="12"
+        cy="12"
+        r="2.4"
+        fill="currentColor"
+        fillOpacity="0.2"
+      />
+      <path d="M7.8 7.8C5.5 10.1 5.5 13.9 7.8 16.2" />
+      <path d="M16.2 7.8C18.5 10.1 18.5 13.9 16.2 16.2" />
+      <path d="M5 5C1.5 8.8 1.5 15.2 5 19" strokeOpacity="0.65" />
+      <path d="M19 5C22.5 8.8 22.5 15.2 19 19" strokeOpacity="0.65" />
+    </SvgBase>
+  )
+}
+
+/** 钢铁之路商店：泰辛钢铁冠印徽记（1.75px 轻 Duotone） */
+function ModuleSteelPathPlaceholder(props: PlaceholderIconProps) {
+  return (
+    <SvgBase {...props}>
+      <path
+        d="M4.5 16.5L6.5 7.5L12 11.5L17.5 7.5L19.5 16.5H4.5Z"
+        fill="currentColor"
+        fillOpacity="0.14"
+      />
+      <path d="M4.5 19.5H19.5" />
+      <circle cx="12" cy="6.5" r="1.25" fill="currentColor" stroke="none" />
+    </SvgBase>
+  )
+}
+
 export const PLACEHOLDER_ICON_MAP: Partial<
   Record<GameIconId, ComponentType<PlaceholderIconProps>>
 > = {
@@ -439,6 +518,11 @@ export const PLACEHOLDER_ICON_MAP: Partial<
   'module-baro': ModuleBaroPlaceholder,
   'module-archon': ModuleArchonPlaceholder,
   'module-vendor': ModuleVendorPlaceholder,
+  'module-alerts': ModuleAlertsPlaceholder,
+  'module-invasions': ModuleInvasionsPlaceholder,
+  'module-syndicates': ModuleSyndicatesPlaceholder,
+  'module-nightwave': ModuleNightwavePlaceholder,
+  'module-steel-path': ModuleSteelPathPlaceholder,
   'bounty-fornax-casino': BountyFornaxCasinoPlaceholder,
   'bounty-fornax-docks': BountyFornaxDocksPlaceholder,
   'bounty-fornax-junkyard': BountyFornaxJunkyardPlaceholder,

@@ -29,6 +29,7 @@ import {
   migrateLayoutsV30ToV31,
   migrateLayoutsV31ToV32,
   migrateLayoutsV32ToV33,
+  migrateLayoutsV33ToV34,
   scaleLegacy6ColTo12Col,
 } from './layoutMigrations'
 
@@ -48,8 +49,17 @@ export {
   migrateLayoutsV30ToV31,
   migrateLayoutsV31ToV32,
   migrateLayoutsV32ToV33,
+  migrateLayoutsV33ToV34,
 }
-import type { FissureCategory, OpenWorldId } from '../services/parsers/types'
+import type {
+  BaseSyndicateTag,
+  FissureCategory,
+  OpenWorldId,
+} from '../services/parsers/types'
+import {
+  DEFAULT_WATCHED_SYNDICATES,
+  isBaseSyndicateTag,
+} from '../services/parsers/syndicatesParser'
 import {
   DEFAULT_PALETTE_ID,
   DEFAULT_PALETTE_MOOD,
@@ -200,6 +210,7 @@ interface PersistedLayoutSlice {
   arbitrationFilterTargets: ArbitrationFilterTarget[]
   sortieShowLevelRange: boolean
   incursionsCheckEnabled: boolean
+  watchedSyndicates: BaseSyndicateTag[]
   voidTraderConfig: VoidTraderConfig
   circuitConfig: CircuitConfig
   archimedeaConfig: ArchimedeaConfig
@@ -325,6 +336,8 @@ export interface LayoutStoreState extends PersistedLayoutSlice {
   setArbitrationFilterTargets: (targets: ArbitrationFilterTarget[]) => void
   setSortieShowLevelRange: (show: boolean) => void
   setIncursionsCheckEnabled: (enabled: boolean) => void
+  setWatchedSyndicates: (tags: readonly BaseSyndicateTag[]) => void
+  toggleWatchedSyndicate: (tag: BaseSyndicateTag) => void
   setVoidTraderAutoResizeHeight: (enabled: boolean) => void
   setVoidTraderHideCosmetics: (hide: boolean) => void
   updateVoidTraderConfig: (patch: Partial<VoidTraderConfig>) => void
@@ -562,7 +575,9 @@ function sanitizeScenePresets(
               ? migrateLayoutsV32ToV33(migrateLayoutsV31ToV32(rec.layouts))
               : sourceVersion < 33
                 ? migrateLayoutsV32ToV33(rec.layouts)
-                : sanitizeAllLayouts(rec.layouts)
+                : sourceVersion < 34
+                  ? migrateLayoutsV33ToV34(rec.layouts, rec.layouts)
+                  : sanitizeAllLayouts(rec.layouts)
 
     result.push({
       id: rawId,
@@ -588,6 +603,21 @@ function sanitizeActiveScenePresetId(
   if (isBuiltInScenePresetId(trimmed)) return trimmed
   if (scenePresets.some((p) => p.id === trimmed)) return trimmed
   return null
+}
+
+function sanitizeWatchedSyndicates(raw: unknown): BaseSyndicateTag[] {
+  if (!Array.isArray(raw)) {
+    return [...DEFAULT_WATCHED_SYNDICATES]
+  }
+  const seen = new Set<BaseSyndicateTag>()
+  const result: BaseSyndicateTag[] = []
+  for (const item of raw) {
+    if (isBaseSyndicateTag(item) && !seen.has(item)) {
+      seen.add(item)
+      result.push(item)
+    }
+  }
+  return result
 }
 
 function sanitizeOpenWorldVisibility(
@@ -1462,6 +1492,7 @@ export function migrateLayoutSliceToLatest(
       typeof raw.incursionsCheckEnabled === 'boolean'
         ? raw.incursionsCheckEnabled
         : false,
+    watchedSyndicates: sanitizeWatchedSyndicates(raw.watchedSyndicates),
     voidTraderConfig: deriveMigratedVoidTraderConfig(
       raw.voidTraderConfig,
       sourceVersion,
@@ -1684,6 +1715,7 @@ export const useLayoutStore = create<LayoutStoreState>()(
       arbitrationFilterTargets: [],
       sortieShowLevelRange: true,
       incursionsCheckEnabled: false,
+      watchedSyndicates: [...DEFAULT_WATCHED_SYNDICATES],
       voidTraderConfig: cloneDefaultVoidTraderConfig(),
       circuitConfig: cloneDefaultCircuitConfig(),
       archimedeaConfig: cloneDefaultArchimedeaConfig(),
@@ -2325,6 +2357,19 @@ export const useLayoutStore = create<LayoutStoreState>()(
 
       setIncursionsCheckEnabled: (enabled) =>
         set({ incursionsCheckEnabled: enabled }),
+
+      setWatchedSyndicates: (tags) =>
+        set({ watchedSyndicates: sanitizeWatchedSyndicates(tags) }),
+
+      toggleWatchedSyndicate: (tag) =>
+        set((state) => {
+          const exists = state.watchedSyndicates.includes(tag)
+          return {
+            watchedSyndicates: exists
+              ? state.watchedSyndicates.filter((t) => t !== tag)
+              : [...state.watchedSyndicates, tag],
+          }
+        }),
 
       setVoidTraderAutoResizeHeight: (enabled) =>
         set((state) => ({
@@ -3316,6 +3361,7 @@ export const useLayoutStore = create<LayoutStoreState>()(
         arbitrationFilterTargets: state.arbitrationFilterTargets,
         sortieShowLevelRange: state.sortieShowLevelRange,
         incursionsCheckEnabled: state.incursionsCheckEnabled,
+        watchedSyndicates: state.watchedSyndicates,
         voidTraderConfig: state.voidTraderConfig,
         circuitConfig: state.circuitConfig,
         archimedeaConfig: state.archimedeaConfig,
@@ -3399,6 +3445,7 @@ export const useLayoutStore = create<LayoutStoreState>()(
             typeof raw.incursionsCheckEnabled === 'boolean'
               ? raw.incursionsCheckEnabled
               : false,
+          watchedSyndicates: sanitizeWatchedSyndicates(raw.watchedSyndicates),
           voidTraderConfig: sanitizeVoidTraderConfig(raw.voidTraderConfig),
           circuitConfig: sanitizeCircuitConfig(raw.circuitConfig),
           archimedeaConfig: sanitizeArchimedeaConfig(raw.archimedeaConfig),

@@ -5,6 +5,7 @@ import {
   getDataSourceHealth,
   getExportBountiesCached,
   getExportChallengesCached,
+  getExportNightwaveCached,
   getExportRegionsCached,
   getExportRewardsCached,
   getIncursionsScheduleCached,
@@ -12,6 +13,7 @@ import {
   getStoredBaroItemNames,
   getStoredExportBounties,
   getStoredExportChallenges,
+  getStoredExportNightwave,
   getStoredExportRegions,
   getStoredExportRewards,
   getStoredIncursionsSchedule,
@@ -23,9 +25,11 @@ import {
   saveBaroLastManifest,
   subscribeExportBountiesLoaded,
   subscribeExportChallengesLoaded,
+  subscribeExportNightwaveLoaded,
   subscribeExportRegionsLoaded,
   subscribeExportRewardsLoaded,
   subscribeZhDictLoaded,
+  type ExportNightwaveMap,
   type ExportRegionsMap,
   type ParsedArbysSchedule,
   type ParsedIncursionsSchedule,
@@ -40,6 +44,10 @@ import {
   resolveBountyCycleFromWorldState,
   resolveFornaxBountyCycleFromWorldState,
 } from '../utils/bountyCycleResolver'
+import {
+  collectAlertRewardItemTypes,
+  parseAlerts,
+} from '../services/parsers/alertsParser'
 import { parseArbitration } from '../services/parsers/arbitrationParser'
 import { parseArchimedea } from '../services/parsers/archimedeaParser'
 import { parseArchonHunt } from '../services/parsers/archonHuntParser'
@@ -48,16 +56,28 @@ import { collectUnmappedRewardTypesFromTables } from '../services/parsers/bounty
 import { parseFissures } from '../services/parsers/fissuresParser'
 import { parseFornaxBounties } from '../services/parsers/fornaxBountiesParser'
 import { parseIncursions } from '../services/parsers/incursionsParser'
+import {
+  collectInvasionRewardItemTypes,
+  parseInvasions,
+} from '../services/parsers/invasionsParser'
+import { parseNightwave } from '../services/parsers/nightwaveParser'
 import { parseOpenWorldBounties } from '../services/parsers/openWorldBountiesParser'
 import { parseOpenWorlds } from '../services/parsers/openWorldsParser'
 import { parseSortie } from '../services/parsers/sortieParser'
+import { resolveSteelPathShop } from '../services/parsers/steelPathShopParser'
+import { parseSyndicates } from '../services/parsers/syndicatesParser'
 import type {
+  AlertsData,
   ArbitrationData,
   FissuresData,
   IncursionsData,
+  InvasionsData,
+  NightwaveData,
   OpenWorldCycleItem,
   RawWorldState,
   SortieData,
+  SteelPathShopData,
+  SyndicatesData,
   VoidTraderData,
 } from '../services/parsers/types'
 import {
@@ -107,6 +127,11 @@ export interface DashboardDataState {
     cetusSyncError: string | null
   }
   fissures: CardAsyncSlice<FissuresData>
+  alerts: CardAsyncSlice<AlertsData>
+  invasions: CardAsyncSlice<InvasionsData>
+  syndicates: CardAsyncSlice<SyndicatesData>
+  nightwave: CardAsyncSlice<NightwaveData>
+  steelPath: CardAsyncSlice<SteelPathShopData>
   arbitration: CardAsyncSlice<ArbitrationData>
   incursions: CardAsyncSlice<IncursionsData>
   sortie: CardAsyncSlice<SortieData | null>
@@ -138,6 +163,8 @@ export function useDashboardData(nowMs: number): DashboardDataState {
     useState<ExportChallengesMap | null>(() => getStoredExportChallenges())
   const [exportRewards, setExportRewards] =
     useState<ExportRewardsMap | null>(() => getStoredExportRewards())
+  const [exportNightwave, setExportNightwave] =
+    useState<ExportNightwaveMap | null>(() => getStoredExportNightwave())
   const [rewardItemNames, setRewardItemNames] = useState<
     Record<string, string>
   >(() => getStoredRewardItemNames())
@@ -145,6 +172,7 @@ export function useDashboardData(nowMs: number): DashboardDataState {
   const hasExportBountiesRef = useRef<boolean>(exportBounties !== null)
   const hasExportChallengesRef = useRef<boolean>(exportChallenges !== null)
   const hasExportRewardsRef = useRef<boolean>(exportRewards !== null)
+  const hasExportNightwaveRef = useRef<boolean>(exportNightwave !== null)
   const requestedRewardTypesRef = useRef<Set<string>>(new Set())
 
   const [arbysSchedule, setArbysSchedule] = useState<ParsedArbysSchedule | null>(
@@ -207,7 +235,7 @@ export function useDashboardData(nowMs: number): DashboardDataState {
       forceReload &&
       (!hasExportRewardsRef.current || health.rewards.status !== 'ok')
 
-    const [dictRes, regionsRes, bountiesRes, challengesRes, rewardsRes] =
+    const [dictRes, regionsRes, bountiesRes, challengesRes, rewardsRes, nightwaveRes] =
       await Promise.allSettled([
         getZhDictCached(shouldReloadDict),
         getExportRegionsCached(shouldReloadRegions),
@@ -216,6 +244,7 @@ export function useDashboardData(nowMs: number): DashboardDataState {
           forceReload && !hasExportChallengesRef.current,
         ),
         getExportRewardsCached(shouldReloadRewards),
+        getExportNightwaveCached(forceReload && !hasExportNightwaveRef.current),
       ])
     if (dictRes.status === 'fulfilled') {
       zhDictRef.current = dictRes.value
@@ -236,6 +265,10 @@ export function useDashboardData(nowMs: number): DashboardDataState {
     if (rewardsRes.status === 'fulfilled') {
       hasExportRewardsRef.current = true
       setExportRewards(rewardsRes.value)
+    }
+    if (nightwaveRes.status === 'fulfilled') {
+      hasExportNightwaveRef.current = true
+      setExportNightwave(nightwaveRes.value)
     }
   }, [])
 
@@ -261,12 +294,17 @@ export function useDashboardData(nowMs: number): DashboardDataState {
       hasExportRewardsRef.current = true
       setExportRewards(rewards)
     })
+    const unsubNightwave = subscribeExportNightwaveLoaded((nw) => {
+      hasExportNightwaveRef.current = true
+      setExportNightwave(nw)
+    })
     return () => {
       unsubRegions()
       unsubDict()
       unsubBounties()
       unsubChallenges()
       unsubRewards()
+      unsubNightwave()
     }
   }, [])
 
@@ -520,6 +558,111 @@ export function useDashboardData(nowMs: number): DashboardDataState {
       ),
     [worldState, exportRegions, zhDict, fissureExpiryCutoffMs],
   )
+
+  const mergedItemNames = useMemo(
+    () => ({ ...rewardItemNames, ...manifestItemNames }),
+    [rewardItemNames, manifestItemNames],
+  )
+
+  const alertsParsed = useMemo(
+    () =>
+      safeParse(
+        () =>
+          parseAlerts(
+            worldState,
+            exportRegions,
+            zhDict,
+            mergedItemNames,
+            minuteBucketMs,
+          ),
+        { items: [] },
+      ),
+    [worldState, exportRegions, zhDict, mergedItemNames, minuteBucketMs],
+  )
+
+  const invasionsParsed = useMemo(
+    () =>
+      safeParse(
+        () =>
+          parseInvasions(
+            worldState,
+            exportRegions,
+            zhDict,
+            mergedItemNames,
+          ),
+        {
+          items: [],
+          fomorianPct: null,
+          razorbackPct: null,
+          isUnsupportedSource: false,
+        },
+      ),
+    [worldState, exportRegions, zhDict, mergedItemNames],
+  )
+
+  const syndicatesParsed = useMemo(
+    () =>
+      safeParse(
+        () => parseSyndicates(worldState, exportRegions, zhDict, minuteBucketMs),
+        {
+          groups: [],
+          expiryMs: null,
+          isUnsupportedSource: false,
+        },
+      ),
+    [worldState, exportRegions, zhDict, minuteBucketMs],
+  )
+
+  const nightwaveParsed = useMemo(
+    () =>
+      safeParse(
+        () =>
+          parseNightwave(
+            worldState,
+            exportNightwave,
+            zhDict,
+            minuteBucketMs,
+          ),
+        {
+          season: null,
+          phase: null,
+          seasonLabel: '午夜电波',
+          expiryMs: null,
+          weeklyResetMs: null,
+          challenges: [],
+          isUnsupportedSource: false,
+        },
+      ),
+    [worldState, exportNightwave, zhDict, minuteBucketMs],
+  )
+
+  const steelPathParsed = useMemo(
+    () =>
+      safeParse(
+        () => resolveSteelPathShop(minuteBucketMs),
+        resolveSteelPathShop(Date.now()),
+      ),
+    [minuteBucketMs],
+  )
+
+  // 按需解析活跃警报与入侵中尚未命中的物品译名，复用现有 browse.wf / reward 解析缓存
+  useEffect(() => {
+    if (!worldState) return
+    const candidates = [
+      ...collectAlertRewardItemTypes(worldState),
+      ...collectInvasionRewardItemTypes(worldState),
+    ].filter(
+      (t) =>
+        !mergedItemNames[t] && !requestedRewardTypesRef.current.has(t),
+    )
+    if (candidates.length === 0) return
+    candidates.forEach((t) => requestedRewardTypesRef.current.add(t))
+    void resolveBountyRewardItemNames(candidates, zhDictRef.current).then(
+      (names) => {
+        setRewardItemNames((prev) => ({ ...prev, ...names }))
+      },
+    )
+  }, [worldState, mergedItemNames])
 
   const arbitrationParsed = useMemo(
     () =>
@@ -806,6 +949,9 @@ export function useDashboardData(nowMs: number): DashboardDataState {
     fissuresParsed.value.normal.forEach((f) => pushIfFuture(f.expiryMs))
     fissuresParsed.value.steelPath.forEach((f) => pushIfFuture(f.expiryMs))
     fissuresParsed.value.voidStorms.forEach((f) => pushIfFuture(f.expiryMs))
+    alertsParsed.value.items.forEach((a) => pushIfFuture(a.expiryMs))
+    pushIfFuture(syndicatesParsed.value.expiryMs)
+    pushIfFuture(nightwaveParsed.value.weeklyResetMs)
     pushIfFuture(sortieParsed.value?.expiryMs)
     pushIfFuture(voidTraderParsed.value?.targetCountdownMs)
     pushIfFuture(endgameParsed.archimedea.deep?.expiryMs)
@@ -824,6 +970,9 @@ export function useDashboardData(nowMs: number): DashboardDataState {
     worldState,
     openWorldsParsed.value,
     fissuresParsed.value,
+    alertsParsed.value,
+    syndicatesParsed.value.expiryMs,
+    nightwaveParsed.value.weeklyResetMs,
     sortieParsed.value,
     voidTraderParsed.value,
     endgameParsed.archimedea.deep?.expiryMs,
@@ -935,6 +1084,36 @@ export function useDashboardData(nowMs: number): DashboardDataState {
       data: fissuresParsed.value,
       isLoading: worldStateInitialLoading,
       error: worldStateFatalError ?? fissuresParsed.parseError,
+      onRetry: retryWorldStateAndDicts,
+    },
+    alerts: {
+      data: alertsParsed.value,
+      isLoading: worldStateInitialLoading,
+      error: worldStateFatalError ?? alertsParsed.parseError,
+      onRetry: retryWorldStateAndDicts,
+    },
+    invasions: {
+      data: invasionsParsed.value,
+      isLoading: worldStateInitialLoading,
+      error: worldStateFatalError ?? invasionsParsed.parseError,
+      onRetry: retryWorldStateAndDicts,
+    },
+    syndicates: {
+      data: syndicatesParsed.value,
+      isLoading: worldStateInitialLoading,
+      error: worldStateFatalError ?? syndicatesParsed.parseError,
+      onRetry: retryWorldStateAndDicts,
+    },
+    nightwave: {
+      data: nightwaveParsed.value,
+      isLoading: worldStateInitialLoading,
+      error: worldStateFatalError ?? nightwaveParsed.parseError,
+      onRetry: retryWorldStateAndDicts,
+    },
+    steelPath: {
+      data: steelPathParsed.value,
+      isLoading: false,
+      error: steelPathParsed.parseError,
       onRetry: retryWorldStateAndDicts,
     },
     arbitration: {

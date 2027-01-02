@@ -10,8 +10,13 @@ export type CardId =
   | 'plainBounties'
   | 'archimedea'
   | 'arbitration'
+  | 'alerts'
+  | 'invasions'
   | 'sortie'
   | 'incursions'
+  | 'syndicates'
+  | 'nightwave'
+  | 'steelPath'
   | 'voidTrader'
   | 'vendorWeapons'
   | 'circuit'
@@ -223,8 +228,8 @@ export interface FissureFilterPrefs {
   highlightedMissions: string[]
 }
 
-/** 12 列 4px 精细垂直网格 + 同行对齐 + 双页（实时信息 / 长期信息）架构版本号（v33：拆分实时信息与长期信息双页独立坐标系） */
-export const LAYOUT_SCHEMA_VERSION = 33
+/** 12 列 4px 精细垂直网格 + 同行对齐 + 双页（实时信息 / 长期信息）架构版本号（v34：新增警报、入侵、集团任务、午夜电波任务、钢铁之路商店 5 张主卡） */
+export const LAYOUT_SCHEMA_VERSION = 34
 
 export type BuiltInScenePresetId = 'default' | 'weekly' | 'daily'
 
@@ -314,14 +319,19 @@ export const CARD_IDS: readonly CardId[] = [
   'areaBounties',
   'fornaxBounties',
   'plainBounties',
-  'archimedea',
   'arbitration',
-  'sortie',
-  'incursions',
-  'voidTrader',
-  'vendorWeapons',
+  'alerts',
+  'invasions',
+  'archimedea',
   'circuit',
+  'vendorWeapons',
   'archonHunt',
+  'incursions',
+  'sortie',
+  'syndicates',
+  'nightwave',
+  'steelPath',
+  'voidTrader',
 ]
 
 export const PAGE_CARD_IDS: Record<DashboardPageId, readonly CardId[]> = {
@@ -332,6 +342,8 @@ export const PAGE_CARD_IDS: Record<DashboardPageId, readonly CardId[]> = {
     'fornaxBounties',
     'plainBounties',
     'arbitration',
+    'alerts',
+    'invasions',
   ],
   longterm: [
     'archimedea',
@@ -340,6 +352,9 @@ export const PAGE_CARD_IDS: Record<DashboardPageId, readonly CardId[]> = {
     'archonHunt',
     'incursions',
     'sortie',
+    'syndicates',
+    'nightwave',
+    'steelPath',
     'voidTrader',
   ],
 }
@@ -351,12 +366,17 @@ export const CARD_PAGE_MAP: Record<CardId, DashboardPageId> = {
   fornaxBounties: 'realtime',
   plainBounties: 'realtime',
   arbitration: 'realtime',
+  alerts: 'realtime',
+  invasions: 'realtime',
   archimedea: 'longterm',
   circuit: 'longterm',
   vendorWeapons: 'longterm',
   archonHunt: 'longterm',
   incursions: 'longterm',
   sortie: 'longterm',
+  syndicates: 'longterm',
+  nightwave: 'longterm',
+  steelPath: 'longterm',
   voidTrader: 'longterm',
 }
 
@@ -432,6 +452,18 @@ export const CARD_META_LIST: readonly CardMeta[] = [
     description: '当前整点仲裁节点详情与后续场次预告',
   },
   {
+    id: 'alerts',
+    group: 'realtime',
+    title: '警报',
+    description: '全星图限时警报任务、Lotus 的馈赠与剩余倒计时',
+  },
+  {
+    id: 'invasions',
+    group: 'realtime',
+    title: '入侵',
+    description: '阵营拉锯与 Infested 爆发进度、高价值奖励与巨人战舰/利刃豺狼建造进度',
+  },
+  {
     id: 'archimedea',
     group: 'longterm',
     title: '科研',
@@ -466,6 +498,24 @@ export const CARD_META_LIST: readonly CardMeta[] = [
     group: 'longterm',
     title: '突击',
     description: '当日讨伐头目与三阶段环境词条详情',
+  },
+  {
+    id: 'syndicates',
+    group: 'longterm',
+    title: '集团任务',
+    description: '六大基础集团每日节点筛选与北京时间重置倒计时',
+  },
+  {
+    id: 'nightwave',
+    group: 'longterm',
+    title: '午夜电波任务',
+    description: '精英每周、每周与每日电波挑战分组与本地已完成打卡',
+  },
+  {
+    id: 'steelPath',
+    group: 'longterm',
+    title: '钢铁之路商店',
+    description: '泰辛每周钢铁精华限购轮换、下周预告、兑换打卡与 8 周排期',
   },
   {
     id: 'voidTrader',
@@ -666,14 +716,19 @@ export const DEFAULT_CARD_VISIBILITY: Record<CardId, boolean> = {
   areaBounties: true,
   fornaxBounties: true,
   plainBounties: true,
-  archimedea: true,
   arbitration: true,
-  sortie: true,
-  incursions: true,
-  voidTrader: true,
-  vendorWeapons: true,
+  alerts: true,
+  invasions: true,
+  archimedea: true,
   circuit: true,
+  vendorWeapons: true,
   archonHunt: true,
+  incursions: true,
+  sortie: true,
+  syndicates: true,
+  nightwave: true,
+  steelPath: true,
+  voidTrader: true,
 }
 
 export const DEFAULT_OPEN_WORLD_VISIBILITY: Record<OpenWorldId, boolean> = {
@@ -773,6 +828,26 @@ const DEFAULT_12COL_LAYOUT: BreakpointLayoutMap = {
     maxW: 6,
     minH: 28,
   },
+  alerts: {
+    i: 'alerts',
+    x: 3,
+    y: 752,
+    w: 3,
+    h: 120,
+    minW: 3,
+    maxW: 6,
+    minH: 28,
+  },
+  invasions: {
+    i: 'invasions',
+    x: 6,
+    y: 752,
+    w: 6,
+    h: 120,
+    minW: 4,
+    maxW: 12,
+    minH: 44,
+  },
 
   // ===== 长期信息 =====
   archimedea: {
@@ -835,10 +910,40 @@ const DEFAULT_12COL_LAYOUT: BreakpointLayoutMap = {
     maxW: 6,
     minH: 44,
   },
+  syndicates: {
+    i: 'syndicates',
+    x: 9,
+    y: 304,
+    w: 3,
+    h: 120,
+    minW: 3,
+    maxW: 6,
+    minH: 44,
+  },
+  nightwave: {
+    i: 'nightwave',
+    x: 0,
+    y: 424,
+    w: 12,
+    h: 120,
+    minW: 4,
+    maxW: 12,
+    minH: 44,
+  },
+  steelPath: {
+    i: 'steelPath',
+    x: 0,
+    y: 544,
+    w: 6,
+    h: 72,
+    minW: 3,
+    maxW: 12,
+    minH: 40,
+  },
   voidTrader: {
     i: 'voidTrader',
     x: 0,
-    y: 424,
+    y: 616,
     w: 12,
     h: 144,
     minW: 4,
@@ -909,6 +1014,26 @@ const DEFAULT_SM_LAYOUT: BreakpointLayoutMap = {
     maxW: 2,
     minH: 28,
   },
+  alerts: {
+    i: 'alerts',
+    x: 1,
+    y: 920,
+    w: 1,
+    h: 120,
+    minW: 1,
+    maxW: 2,
+    minH: 28,
+  },
+  invasions: {
+    i: 'invasions',
+    x: 0,
+    y: 1040,
+    w: 2,
+    h: 120,
+    minW: 1,
+    maxW: 2,
+    minH: 44,
+  },
 
   // ===== 长期信息 =====
   archimedea: {
@@ -971,10 +1096,40 @@ const DEFAULT_SM_LAYOUT: BreakpointLayoutMap = {
     maxW: 2,
     minH: 44,
   },
+  syndicates: {
+    i: 'syndicates',
+    x: 1,
+    y: 544,
+    w: 1,
+    h: 120,
+    minW: 1,
+    maxW: 2,
+    minH: 44,
+  },
+  nightwave: {
+    i: 'nightwave',
+    x: 0,
+    y: 664,
+    w: 2,
+    h: 120,
+    minW: 1,
+    maxW: 2,
+    minH: 44,
+  },
+  steelPath: {
+    i: 'steelPath',
+    x: 0,
+    y: 784,
+    w: 2,
+    h: 72,
+    minW: 1,
+    maxW: 2,
+    minH: 40,
+  },
   voidTrader: {
     i: 'voidTrader',
     x: 0,
-    y: 664,
+    y: 856,
     w: 2,
     h: 128,
     minW: 1,
@@ -1045,6 +1200,26 @@ const DEFAULT_XS_LAYOUT: BreakpointLayoutMap = {
     maxW: 1,
     minH: 28,
   },
+  alerts: {
+    i: 'alerts',
+    x: 0,
+    y: 1040,
+    w: 1,
+    h: 120,
+    minW: 1,
+    maxW: 1,
+    minH: 28,
+  },
+  invasions: {
+    i: 'invasions',
+    x: 0,
+    y: 1160,
+    w: 1,
+    h: 120,
+    minW: 1,
+    maxW: 1,
+    minH: 44,
+  },
 
   // ===== 长期信息 =====
   archimedea: {
@@ -1107,10 +1282,40 @@ const DEFAULT_XS_LAYOUT: BreakpointLayoutMap = {
     maxW: 1,
     minH: 44,
   },
+  syndicates: {
+    i: 'syndicates',
+    x: 0,
+    y: 784,
+    w: 1,
+    h: 120,
+    minW: 1,
+    maxW: 1,
+    minH: 44,
+  },
+  nightwave: {
+    i: 'nightwave',
+    x: 0,
+    y: 904,
+    w: 1,
+    h: 120,
+    minW: 1,
+    maxW: 1,
+    minH: 44,
+  },
+  steelPath: {
+    i: 'steelPath',
+    x: 0,
+    y: 1024,
+    w: 1,
+    h: 72,
+    minW: 1,
+    maxW: 1,
+    minH: 40,
+  },
   voidTrader: {
     i: 'voidTrader',
     x: 0,
-    y: 784,
+    y: 1096,
     w: 1,
     h: 128,
     minW: 1,
@@ -1279,14 +1484,19 @@ function cloneBreakpointMap(map: BreakpointLayoutMap): BreakpointLayoutMap {
     areaBounties: { ...map.areaBounties },
     fornaxBounties: { ...map.fornaxBounties },
     plainBounties: { ...map.plainBounties },
-    archimedea: { ...map.archimedea },
     arbitration: { ...map.arbitration },
-    sortie: { ...map.sortie },
-    incursions: { ...map.incursions },
-    voidTrader: { ...map.voidTrader },
-    vendorWeapons: { ...map.vendorWeapons },
+    alerts: { ...map.alerts },
+    invasions: { ...map.invasions },
+    archimedea: { ...map.archimedea },
     circuit: { ...map.circuit },
+    vendorWeapons: { ...map.vendorWeapons },
     archonHunt: { ...map.archonHunt },
+    incursions: { ...map.incursions },
+    sortie: { ...map.sortie },
+    syndicates: { ...map.syndicates },
+    nightwave: { ...map.nightwave },
+    steelPath: { ...map.steelPath },
+    voidTrader: { ...map.voidTrader },
   }
 }
 
@@ -1314,7 +1524,11 @@ const BUILTIN_DESKTOP_ROW_SPECS: Record<BuiltInScenePresetId, PerPageRowSpecs> =
         [['areaBounties', 12]],
         [['fornaxBounties', 12]],
         [['plainBounties', 12]],
-        [['arbitration', 3]],
+        [
+          ['arbitration', 3],
+          ['alerts', 3],
+          ['invasions', 6],
+        ],
       ],
       longterm: [
         [['archimedea', 12]],
@@ -1326,7 +1540,10 @@ const BUILTIN_DESKTOP_ROW_SPECS: Record<BuiltInScenePresetId, PerPageRowSpecs> =
           ['archonHunt', 3],
           ['incursions', 3],
           ['sortie', 3],
+          ['syndicates', 3],
         ],
+        [['nightwave', 12]],
+        [['steelPath', 6]],
         [['voidTrader', 12]],
       ],
     },
@@ -1336,7 +1553,11 @@ const BUILTIN_DESKTOP_ROW_SPECS: Record<BuiltInScenePresetId, PerPageRowSpecs> =
           ['openWorlds', 6],
           ['fissures', 6],
         ],
-        [['arbitration', 3]],
+        [
+          ['arbitration', 3],
+          ['alerts', 3],
+          ['invasions', 6],
+        ],
         [['areaBounties', 12]],
         [['fornaxBounties', 12]],
         [['plainBounties', 12]],
@@ -1347,11 +1568,14 @@ const BUILTIN_DESKTOP_ROW_SPECS: Record<BuiltInScenePresetId, PerPageRowSpecs> =
           ['circuit', 6],
           ['vendorWeapons', 6],
         ],
+        [['nightwave', 12]],
         [
           ['archonHunt', 3],
           ['incursions', 3],
           ['sortie', 3],
+          ['syndicates', 3],
         ],
+        [['steelPath', 6]],
         [['voidTrader', 12]],
       ],
     },
@@ -1361,17 +1585,24 @@ const BUILTIN_DESKTOP_ROW_SPECS: Record<BuiltInScenePresetId, PerPageRowSpecs> =
           ['openWorlds', 6],
           ['fissures', 6],
         ],
+        [
+          ['arbitration', 3],
+          ['alerts', 3],
+          ['invasions', 6],
+        ],
         [['areaBounties', 12]],
         [['fornaxBounties', 12]],
         [['plainBounties', 12]],
-        [['arbitration', 3]],
       ],
       longterm: [
         [
           ['incursions', 3],
           ['sortie', 3],
+          ['syndicates', 3],
           ['archonHunt', 3],
         ],
+        [['nightwave', 12]],
+        [['steelPath', 6]],
         [['voidTrader', 12]],
         [
           ['vendorWeapons', 6],
@@ -1390,7 +1621,11 @@ const BUILTIN_SM_ROW_SPECS: Record<BuiltInScenePresetId, PerPageRowSpecs> = {
       [['areaBounties', 2]],
       [['fornaxBounties', 2]],
       [['plainBounties', 2]],
-      [['arbitration', 1]],
+      [
+        ['arbitration', 1],
+        ['alerts', 1],
+      ],
+      [['invasions', 2]],
     ],
     longterm: [
       [['archimedea', 2]],
@@ -1400,7 +1635,12 @@ const BUILTIN_SM_ROW_SPECS: Record<BuiltInScenePresetId, PerPageRowSpecs> = {
         ['archonHunt', 1],
         ['incursions', 1],
       ],
-      [['sortie', 1]],
+      [
+        ['sortie', 1],
+        ['syndicates', 1],
+      ],
+      [['nightwave', 2]],
+      [['steelPath', 2]],
       [['voidTrader', 2]],
     ],
   },
@@ -1408,7 +1648,11 @@ const BUILTIN_SM_ROW_SPECS: Record<BuiltInScenePresetId, PerPageRowSpecs> = {
     realtime: [
       [['openWorlds', 2]],
       [['fissures', 2]],
-      [['arbitration', 1]],
+      [
+        ['arbitration', 1],
+        ['alerts', 1],
+      ],
+      [['invasions', 2]],
       [['areaBounties', 2]],
       [['fornaxBounties', 2]],
       [['plainBounties', 2]],
@@ -1417,11 +1661,16 @@ const BUILTIN_SM_ROW_SPECS: Record<BuiltInScenePresetId, PerPageRowSpecs> = {
       [['archimedea', 2]],
       [['circuit', 2]],
       [['vendorWeapons', 2]],
+      [['nightwave', 2]],
       [
         ['archonHunt', 1],
         ['incursions', 1],
       ],
-      [['sortie', 1]],
+      [
+        ['sortie', 1],
+        ['syndicates', 1],
+      ],
+      [['steelPath', 2]],
       [['voidTrader', 2]],
     ],
   },
@@ -1429,17 +1678,26 @@ const BUILTIN_SM_ROW_SPECS: Record<BuiltInScenePresetId, PerPageRowSpecs> = {
     realtime: [
       [['openWorlds', 2]],
       [['fissures', 2]],
+      [
+        ['arbitration', 1],
+        ['alerts', 1],
+      ],
+      [['invasions', 2]],
       [['areaBounties', 2]],
       [['fornaxBounties', 2]],
       [['plainBounties', 2]],
-      [['arbitration', 1]],
     ],
     longterm: [
       [
         ['incursions', 1],
         ['sortie', 1],
       ],
-      [['archonHunt', 1]],
+      [
+        ['syndicates', 1],
+        ['archonHunt', 1],
+      ],
+      [['nightwave', 2]],
+      [['steelPath', 2]],
       [['voidTrader', 2]],
       [['vendorWeapons', 2]],
       [['circuit', 2]],
@@ -1460,6 +1718,8 @@ const BUILTIN_XS_ORDER: Record<
       'fornaxBounties',
       'plainBounties',
       'arbitration',
+      'alerts',
+      'invasions',
     ],
     longterm: [
       'archimedea',
@@ -1468,6 +1728,9 @@ const BUILTIN_XS_ORDER: Record<
       'archonHunt',
       'incursions',
       'sortie',
+      'syndicates',
+      'nightwave',
+      'steelPath',
       'voidTrader',
     ],
   },
@@ -1476,6 +1739,8 @@ const BUILTIN_XS_ORDER: Record<
       'openWorlds',
       'fissures',
       'arbitration',
+      'alerts',
+      'invasions',
       'areaBounties',
       'fornaxBounties',
       'plainBounties',
@@ -1484,9 +1749,12 @@ const BUILTIN_XS_ORDER: Record<
       'archimedea',
       'circuit',
       'vendorWeapons',
+      'nightwave',
       'archonHunt',
       'incursions',
       'sortie',
+      'syndicates',
+      'steelPath',
       'voidTrader',
     ],
   },
@@ -1494,15 +1762,20 @@ const BUILTIN_XS_ORDER: Record<
     realtime: [
       'openWorlds',
       'fissures',
+      'arbitration',
+      'alerts',
+      'invasions',
       'areaBounties',
       'fornaxBounties',
       'plainBounties',
-      'arbitration',
     ],
     longterm: [
       'incursions',
       'sortie',
+      'syndicates',
       'archonHunt',
+      'nightwave',
+      'steelPath',
       'voidTrader',
       'vendorWeapons',
       'circuit',

@@ -23,4 +23,9 @@ export const CARD_TILE_ICONS: Record<CardId, ReactNode> = {
   vendorWeapons: <GameIcon id={CARD_MODULE_ICON_ID.vendorWeapons} size={18} />,
   circuit: <GameIcon id={CARD_MODULE_ICON_ID.circuit} size={18} />,
   archonHunt: <GameIcon id={CARD_MODULE_ICON_ID.archonHunt} size={18} />,
+  alerts: <GameIcon id={CARD_MODULE_ICON_ID.alerts} size={18} />,
+  invasions: <GameIcon id={CARD_MODULE_ICON_ID.invasions} size={18} />,
+  syndicates: <GameIcon id={CARD_MODULE_ICON_ID.syndicates} size={18} />,
+  nightwave: <GameIcon id={CARD_MODULE_ICON_ID.nightwave} size={18} />,
+  steelPath: <GameIcon id={CARD_MODULE_ICON_ID.steelPath} size={18} />,
 }

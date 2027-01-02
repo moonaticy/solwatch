@@ -35,6 +35,7 @@ const EXPORT_REGIONS_CACHE_STORAGE_KEY = 'wf-status-hub-export-regions-v2'
 const EXPORT_BOUNTIES_CACHE_STORAGE_KEY = 'wf-status-hub-export-bounties-v1'
 const EXPORT_CHALLENGES_CACHE_STORAGE_KEY = 'wf-status-hub-export-challenges-v1'
 const EXPORT_REWARDS_CACHE_STORAGE_KEY = 'wf-status-hub-export-rewards-v1'
+const EXPORT_NIGHTWAVE_CACHE_STORAGE_KEY = 'wf-status-hub-export-nightwave-v1'
 const REWARD_ITEM_NAMES_CACHE_STORAGE_KEY = 'wf-status-hub-reward-item-names-v1'
 const LEGACY_BARO_NAMES_CACHE_STORAGE_KEY = 'wf-status-hub-baro-names-v1'
 const BARO_NAMES_CACHE_STORAGE_KEY = 'wf-status-hub-baro-names-v2'
@@ -96,6 +97,15 @@ export interface ExportRegionNode {
 }
 
 export type ExportRegionsMap = Record<string, ExportRegionNode>
+
+export interface ExportNightwaveChallengeMeta {
+  name?: string
+  description?: string
+  standing?: number
+  required?: number
+}
+
+export type ExportNightwaveMap = Record<string, ExportNightwaveChallengeMeta>
 
 export interface ParsedArbysSchedule {
   /** key: UTC 整点秒级时间戳, value: SolNode ID */
@@ -218,6 +228,11 @@ let cachedExportRewardsValue: ExportRewardsMap | null = null
 let exportRewardsSavedAtMs: number | null = null
 const exportRewardsListeners = new Set<(rewards: ExportRewardsMap) => void>()
 
+let exportNightwavePromise: Promise<ExportNightwaveMap> | null = null
+let cachedExportNightwaveValue: ExportNightwaveMap | null = null
+let exportNightwaveSavedAtMs: number | null = null
+const exportNightwaveListeners = new Set<(nw: ExportNightwaveMap) => void>()
+
 let cachedDynamicRewardNames: Record<string, string> | null = null
 let cachedBaroItemNames: Record<string, string> | null = null
 
@@ -287,6 +302,18 @@ export function subscribeExportRewardsLoaded(
   exportRewardsListeners.add(listener)
   return () => {
     exportRewardsListeners.delete(listener)
+  }
+}
+
+export function subscribeExportNightwaveLoaded(
+  listener: (nw: ExportNightwaveMap) => void,
+): () => void {
+  if (cachedExportNightwaveValue) {
+    listener(cachedExportNightwaveValue)
+  }
+  exportNightwaveListeners.add(listener)
+  return () => {
+    exportNightwaveListeners.delete(listener)
   }
 }
 
@@ -924,6 +951,111 @@ export function getStoredExportRewards(): ExportRewardsMap | null {
   } catch {
     return null
   }
+}
+
+function compactExportNightwave(raw: unknown): ExportNightwaveMap {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('午夜电波任务字典格式无效')
+  }
+  const root = raw as Record<string, unknown>
+  const source: Record<string, unknown> =
+    root.challenges &&
+    typeof root.challenges === 'object' &&
+    !Array.isArray(root.challenges)
+      ? (root.challenges as Record<string, unknown>)
+      : root
+
+  const compacted: ExportNightwaveMap = {}
+  let validCount = 0
+
+  for (const [key, val] of Object.entries(source)) {
+    if (!key || !val || typeof val !== 'object' || Array.isArray(val)) continue
+    const rec = val as Record<string, unknown>
+    const item: ExportNightwaveChallengeMeta = {}
+    if (typeof rec.name === 'string' && rec.name) item.name = rec.name
+    if (typeof rec.description === 'string' && rec.description) {
+      item.description = rec.description
+    }
+    if (typeof rec.standing === 'number' && Number.isFinite(rec.standing)) {
+      item.standing = rec.standing
+    }
+    const reqVal =
+      typeof rec.required === 'number' && Number.isFinite(rec.required)
+        ? rec.required
+        : typeof rec.requiredCount === 'number' &&
+            Number.isFinite(rec.requiredCount)
+          ? rec.requiredCount
+          : undefined
+    if (reqVal !== undefined) item.required = reqVal
+
+    if (item.name || item.description || item.standing !== undefined) {
+      compacted[key] = item
+      validCount += 1
+    }
+  }
+
+  if (validCount === 0) {
+    throw new Error('午夜电波任务字典内容为空')
+  }
+  return compacted
+}
+
+export function getStoredExportNightwave(): ExportNightwaveMap | null {
+  if (cachedExportNightwaveValue) return cachedExportNightwaveValue
+  try {
+    const raw = window.localStorage.getItem(EXPORT_NIGHTWAVE_CACHE_STORAGE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { data?: unknown; savedAt?: unknown } | null
+    if (!parsed || typeof parsed !== 'object') return null
+    const compacted = compactExportNightwave(parsed.data)
+    cachedExportNightwaveValue = compacted
+    exportNightwaveSavedAtMs = parseSavedAtMs(parsed.savedAt)
+    return compacted
+  } catch {
+    return null
+  }
+}
+
+export function getExportNightwaveCached(
+  forceReload = false,
+): Promise<ExportNightwaveMap> {
+  if (forceReload) {
+    exportNightwavePromise = null
+  }
+  if (!exportNightwavePromise) {
+    const staleBypassHttpCache =
+      forceReload || isCacheStale(exportNightwaveSavedAtMs)
+    exportNightwavePromise = fetchJsonWithRetry<unknown>(
+      API_ENDPOINTS.EXPORT_NIGHTWAVE,
+      {
+        timeoutMs: 20_000,
+        retries: 2,
+        retryDelaysMs: [1_000, 2_000],
+        noStore: staleBypassHttpCache,
+      },
+    )
+      .then((raw) => {
+        const compacted = compactExportNightwave(raw)
+        cachedExportNightwaveValue = compacted
+        const now = Date.now()
+        exportNightwaveSavedAtMs = now
+        try {
+          window.localStorage.setItem(
+            EXPORT_NIGHTWAVE_CACHE_STORAGE_KEY,
+            JSON.stringify({ data: compacted, savedAt: now }),
+          )
+        } catch {
+          // 忽略隐私模式或配额超限
+        }
+        exportNightwaveListeners.forEach((listener) => listener(compacted))
+        return compacted
+      })
+      .catch((err) => {
+        exportNightwavePromise = null
+        throw err
+      })
+  }
+  return exportNightwavePromise
 }
 
 export function getStoredRewardItemNames(): Record<string, string> {

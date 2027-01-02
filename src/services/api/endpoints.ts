@@ -66,6 +66,8 @@ export const API_ENDPOINTS = {
   EXPORT_CHALLENGES: `${BROWSE_WF_BASE}/warframe-public-export-plus/ExportChallenges.json`,
   /** browse.wf 赏金与任务掉落奖励导出表（静态单次缓存，本地仅精简存储赏金表） */
   EXPORT_REWARDS: `${BROWSE_WF_BASE}/warframe-public-export-plus/ExportRewards.json`,
+  /** browse.wf 午夜电波任务导出表（按需拉取并静态缓存） */
+  EXPORT_NIGHTWAVE: `${BROWSE_WF_BASE}/warframe-public-export-plus/ExportNightwave.json`,
   /** browse.wf 仲裁排期表（静态单次缓存） */
   ARBYS_SCHEDULE: `${BROWSE_WF_BASE}/arbys.txt`,
   /** browse.wf 钢铁之路侵袭排期表（静态单次缓存） */

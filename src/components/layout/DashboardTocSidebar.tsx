@@ -49,11 +49,16 @@ const TOC_CARD_LABELS: Record<CardId, string> = {
   archimedea: '科研',
   circuit: '无尽回廊',
   arbitration: '仲裁',
+  alerts: '警报',
+  invasions: '入侵',
   voidTrader: '虚空商人',
   vendorWeapons: '武器兑换',
   archonHunt: '执刑官猎杀',
   sortie: '突击',
   incursions: '钢铁侵袭',
+  syndicates: '集团任务',
+  nightwave: '午夜电波',
+  steelPath: '钢铁商店',
 }
 
 /** 同行 ≥ 4 张卡或总字数超阈值时自动启用的紧凑短名 */
@@ -66,11 +71,16 @@ const TOC_CARD_SHORT_LABELS: Record<CardId, string> = {
   archimedea: '科研',
   circuit: '回廊',
   arbitration: '仲裁',
+  alerts: '警报',
+  invasions: '入侵',
   incursions: '侵袭',
   voidTrader: '商人',
   vendorWeapons: '武器',
   archonHunt: '执刑官',
   sortie: '突击',
+  syndicates: '集团',
+  nightwave: '电波',
+  steelPath: '钢店',
 }
 
 const AREA_SUB_TOC_LABELS: Record<AreaBountySubId, string> = {
@@ -182,6 +192,8 @@ export const DashboardTocSidebar = memo(function DashboardTocSidebar({
       archimedea: archSub || undefined,
       voidTrader: "Baro Ki'Teer",
       arbitration: '排期列表',
+      nightwave: '精英 / 每周 / 每日',
+      steelPath: '泰辛每周轮换',
     }
   }, [
     areaBountiesOrder,

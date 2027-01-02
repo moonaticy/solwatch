@@ -22,6 +22,7 @@ function sanitizeIncursionCheckedIds(raw: unknown): string[] {
 interface PersistedTodoSlice {
   incursionDailyCycleStartMs: number
   incursionCheckedIds: string[]
+  nightwaveCheckedIds: string[]
 }
 
 export interface TodoStoreState extends PersistedTodoSlice {
@@ -29,6 +30,9 @@ export interface TodoStoreState extends PersistedTodoSlice {
   syncResetCycles: (nowMs: number) => void
   toggleIncursionChecked: (incursionId: string, nowMs: number) => void
   resetDailyIncursionChecks: (nowMs: number) => void
+  toggleNightwaveChecked: (challengeId: string) => void
+  pruneNightwaveChecked: (activeIds: readonly string[]) => void
+  resetNightwaveChecks: () => void
 }
 
 export const useTodoStore = create<TodoStoreState>()(
@@ -36,6 +40,7 @@ export const useTodoStore = create<TodoStoreState>()(
     (set) => ({
       incursionDailyCycleStartMs: getBeijingDailyCycleStartMs(Date.now()),
       incursionCheckedIds: [],
+      nightwaveCheckedIds: [],
 
       syncResetCycles: (nowMs) =>
         set((state) => {
@@ -71,6 +76,31 @@ export const useTodoStore = create<TodoStoreState>()(
           incursionDailyCycleStartMs: getBeijingDailyCycleStartMs(nowMs),
           incursionCheckedIds: [],
         }),
+
+      toggleNightwaveChecked: (challengeId) =>
+        set((state) => {
+          const exists = state.nightwaveCheckedIds.includes(challengeId)
+          return {
+            nightwaveCheckedIds: exists
+              ? state.nightwaveCheckedIds.filter((id) => id !== challengeId)
+              : [...state.nightwaveCheckedIds, challengeId],
+          }
+        }),
+
+      pruneNightwaveChecked: (activeIds) =>
+        set((state) => {
+          if (state.nightwaveCheckedIds.length === 0 || activeIds.length === 0) {
+            return state
+          }
+          const activeSet = new Set(activeIds)
+          const next = state.nightwaveCheckedIds.filter((id) => activeSet.has(id))
+          if (next.length === state.nightwaveCheckedIds.length) {
+            return state
+          }
+          return { nightwaveCheckedIds: next }
+        }),
+
+      resetNightwaveChecks: () => set({ nightwaveCheckedIds: [] }),
     }),
     {
       name: WEEKLY_TODOS_STORAGE_KEY,
@@ -79,6 +109,7 @@ export const useTodoStore = create<TodoStoreState>()(
       partialize: (state): PersistedTodoSlice => ({
         incursionDailyCycleStartMs: state.incursionDailyCycleStartMs,
         incursionCheckedIds: state.incursionCheckedIds,
+        nightwaveCheckedIds: state.nightwaveCheckedIds,
       }),
       merge: (persistedState, currentState) => {
         const expectedDailyStart = getBeijingDailyCycleStartMs(Date.now())
@@ -99,10 +130,15 @@ export const useTodoStore = create<TodoStoreState>()(
             ? []
             : sanitizeIncursionCheckedIds(raw.incursionCheckedIds)
 
+        const nightwaveCheckedIds = sanitizeIncursionCheckedIds(
+          raw.nightwaveCheckedIds,
+        )
+
         return {
           ...currentState,
           incursionDailyCycleStartMs: expectedDailyStart,
           incursionCheckedIds,
+          nightwaveCheckedIds,
         }
       },
     },

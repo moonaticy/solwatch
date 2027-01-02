@@ -39,7 +39,10 @@ import {
   type CustomAudioMeta,
 } from '../services/customAudioStorage'
 import type { SoundPresetId } from '../services/notifier'
-import type { OpenWorldId } from '../services/parsers/types'
+import type {
+  BaseSyndicateTag,
+  OpenWorldId,
+} from '../services/parsers/types'
 import {
   CARD_IDS,
   GRID_BREAKPOINT_KEYS,
@@ -134,6 +137,7 @@ export interface LayoutBackupSection {
   arbitrationFilterTargets?: ArbitrationFilterTarget[]
   sortieShowLevelRange: boolean
   incursionsCheckEnabled: boolean
+  watchedSyndicates?: BaseSyndicateTag[]
   voidTraderConfig: VoidTraderConfig
   circuitConfig: CircuitConfig
   archimedeaConfig: ArchimedeaConfig
@@ -429,6 +433,7 @@ export async function buildBackupPayload(
       ),
       sortieShowLevelRange: layoutState.sortieShowLevelRange,
       incursionsCheckEnabled: layoutState.incursionsCheckEnabled,
+      watchedSyndicates: [...layoutState.watchedSyndicates],
       voidTraderConfig: { ...layoutState.voidTraderConfig },
       circuitConfig: { ...layoutState.circuitConfig },
       archimedeaConfig: { ...layoutState.archimedeaConfig },

@@ -78,10 +78,91 @@ export interface RawVoidTrader {
   Manifest?: RawVoidTraderManifestItem[]
 }
 
+export interface RawRewardCountedItem {
+  ItemType?: string
+  ItemCount?: number
+}
+
+export interface RawMissionReward {
+  credits?: number
+  items?: string[]
+  countedItems?: RawRewardCountedItem[]
+  xp?: number
+}
+
+export interface RawAlertMissionInfo {
+  descText?: string
+  location?: string
+  missionType?: string
+  faction?: string
+  difficulty?: number
+  missionReward?: RawMissionReward
+  minEnemyLevel?: number
+  maxEnemyLevel?: number
+  maxWaveNum?: number
+  nightmare?: boolean
+  archwingRequired?: boolean
+}
+
+export interface RawAlert {
+  _id?: RawMongoId
+  Activation?: unknown
+  Expiry?: unknown
+  MissionInfo?: RawAlertMissionInfo
+  Tag?: string
+  ForceUnlock?: boolean
+}
+
+export interface RawInvasionMissionInfo {
+  seed?: number
+  faction?: string
+}
+
+export interface RawInvasion {
+  _id?: RawMongoId
+  Faction?: string
+  DefenderFaction?: string
+  Node?: string
+  Count?: number
+  Goal?: number
+  LocTag?: string
+  Completed?: boolean
+  ChainID?: RawMongoId
+  AttackerReward?: RawMissionReward | unknown[]
+  AttackerMissionInfo?: RawInvasionMissionInfo
+  DefenderReward?: RawMissionReward | unknown[]
+  DefenderMissionInfo?: RawInvasionMissionInfo
+  Activation?: unknown
+}
+
+export interface RawNightwaveChallenge {
+  _id?: RawMongoId
+  Daily?: boolean
+  Activation?: unknown
+  Expiry?: unknown
+  Challenge?: string
+}
+
+export interface RawSeasonInfo {
+  Activation?: unknown
+  Expiry?: unknown
+  AffiliationTag?: string
+  Season?: number
+  Phase?: number
+  Params?: string
+  ActiveChallenges?: RawNightwaveChallenge[]
+}
+
 export interface RawWorldState {
   Time?: number
   BuildLabel?: string
+  Alerts?: RawAlert[]
+  Invasions?: RawInvasion[]
+  ProjectPct?: number[]
   SyndicateMissions?: RawSyndicateMission[]
+  SeasonInfo?: RawSeasonInfo
+  KnownCalendarSeasons?: unknown[]
+  WeeklyVaultBonusRewards?: unknown[]
   ActiveMissions?: RawActiveMission[]
   VoidStorms?: RawVoidStorm[]
   Sorties?: RawSortie[]
@@ -236,4 +317,149 @@ export interface BaroLastManifestSnapshot {
   location: string
   savedAtMs: number
   items: VoidTraderItem[]
+}
+
+// ==================== 7. 警报（Alerts） ====================
+
+export interface RewardEntry {
+  itemType: string
+  name: string
+  count: number
+  isHighValue?: boolean
+}
+
+export interface AlertItem {
+  id: string
+  description: string
+  missionType: string
+  faction: string
+  nodeCode: string
+  nodeName: string
+  planetName: string
+  minEnemyLevel: number | null
+  maxEnemyLevel: number | null
+  credits: number
+  rewards: RewardEntry[]
+  activationMs: number | null
+  expiryMs: number
+  isArchwing: boolean
+  isNightmare: boolean
+}
+
+export interface AlertsData {
+  items: AlertItem[]
+}
+
+// ==================== 8. 入侵（Invasions） ====================
+
+export interface InvasionSideInfo {
+  faction: string
+  rawFaction: string
+  rewards: RewardEntry[]
+  credits: number
+}
+
+export interface InvasionItem {
+  id: string
+  nodeCode: string
+  nodeName: string
+  planetName: string
+  description: string
+  isInfestation: boolean
+  attacker: InvasionSideInfo
+  defender: InvasionSideInfo
+  /** 双阵营拉锯时为进攻方占比（0~100）；Infested 爆发时为 Tenno/防守方清除进度（0~100） */
+  progressPercent: number
+  count: number
+  goal: number
+  activationMs: number | null
+  hasHighValueReward: boolean
+}
+
+export interface InvasionsData {
+  items: InvasionItem[]
+  /** 巨人战舰建造进度（0~100） */
+  fomorianPct: number | null
+  /** 利刃豺狼建造进度（0~100） */
+  razorbackPct: number | null
+  /** 当前数据源是否缺失 Invasions（纯静态 Web 降级态） */
+  isUnsupportedSource: boolean
+}
+
+// ==================== 9. 集团任务（Syndicate Missions） ====================
+
+export type BaseSyndicateTag =
+  | 'SteelMeridianSyndicate'
+  | 'ArbitersSyndicate'
+  | 'CephalonSudaSyndicate'
+  | 'PerrinSyndicate'
+  | 'RedVeilSyndicate'
+  | 'NewLokaSyndicate'
+
+export interface SyndicateMissionNodeItem {
+  nodeCode: string
+  nodeName: string
+  planetName: string
+  missionType: string
+  faction: string
+}
+
+export interface SyndicateGroupItem {
+  tag: BaseSyndicateTag
+  name: string
+  shortName: string
+  activationMs: number | null
+  expiryMs: number | null
+  missions: SyndicateMissionNodeItem[]
+}
+
+export interface SyndicatesData {
+  groups: SyndicateGroupItem[]
+  expiryMs: number | null
+  /** 当前数据源是否缺失基础六集团任务（纯静态 Web 降级态） */
+  isUnsupportedSource: boolean
+}
+
+// ==================== 10. 午夜电波任务（Nightwave） ====================
+
+export type NightwaveChallengeTier = 'elite' | 'weekly' | 'daily'
+
+export interface NightwaveChallengeItem {
+  id: string
+  challengePath: string
+  tier: NightwaveChallengeTier
+  standing: number
+  title: string
+  description: string
+  activationMs: number | null
+  expiryMs: number | null
+  isDaily: boolean
+}
+
+export interface NightwaveData {
+  season: number | null
+  phase: number | null
+  seasonLabel: string
+  expiryMs: number | null
+  weeklyResetMs: number | null
+  challenges: NightwaveChallengeItem[]
+  /** 当前数据源是否缺失 SeasonInfo（纯静态 Web 降级态） */
+  isUnsupportedSource: boolean
+}
+
+// ==================== 11. 钢铁之路商店（Steel Path Honors） ====================
+
+export interface SteelPathShopItem {
+  index: number
+  name: string
+  cost: number
+}
+
+export interface SteelPathShopData {
+  current: SteelPathShopItem
+  next: SteelPathShopItem
+  schedule: SteelPathShopItem[]
+  currentIndex: number
+  weekStartMs: number
+  nextResetMs: number
 }
