@@ -1,6 +1,6 @@
 [package]
 name = "solwatch"
-version = "0.1.0"
+version = "0.2.0"
 description = "Solwatch - 观星台"
 authors = ["Solwatch"]
 edition = "2021"

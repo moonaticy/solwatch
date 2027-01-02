@@ -52,7 +52,24 @@ struct PersistedUpdateState {
     pending_published_at: Option<String>,
     unconfirmed_version: Option<String>,
     #[serde(default)]
+    last_shell_version: Option<String>,
+    #[serde(default)]
     blacklisted_versions: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct FrontendVersionJson {
+    #[serde(default)]
+    build_id: String,
+    #[serde(default)]
+    built_at: String,
+}
+
+#[derive(Debug, Clone)]
+struct FrontendBuildMeta {
+    semver: (u64, u64, u64),
+    built_at_compact: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -100,6 +117,7 @@ pub struct StageUpdateResult {
 pub struct HotUpdateManager {
     updates_dir: PathBuf,
     storage_mode: &'static str,
+    embedded_meta: FrontendBuildMeta,
     state: Mutex<PersistedUpdateState>,
     active_root: RwLock<Option<PathBuf>>,
     rolled_back_from: Mutex<Option<String>>,
@@ -109,9 +127,62 @@ pub struct HotUpdateManager {
 impl HotUpdateManager {
     pub fn initialize(app: &AppHandle) -> Self {
         let (updates_dir, storage_mode) = resolve_updates_dir(app);
+        let embedded_meta = read_embedded_frontend_meta(app);
         let state_path = updates_dir.join(STATE_FILE_NAME);
         let mut persisted = load_state(&state_path);
+        let prev_shell_version = persisted.last_shell_version.clone();
         let mut rolled_back_from: Option<String> = None;
+        let mut pruned_stale_cache = false;
+
+        // 0. 覆盖升级优先护栏：若新版 .exe 内置 dist 版本不旧于磁盘残留热更包，优先启用内置前端并清理过期缓存
+        if let Some(pending_ver) = persisted.pending_version.clone() {
+            if !is_disk_version_newer_than_embedded(
+                &updates_dir,
+                &pending_ver,
+                &embedded_meta,
+                prev_shell_version.as_deref(),
+            ) {
+                persisted.pending_version = None;
+                persisted.pending_published_at = None;
+                pruned_stale_cache = true;
+            }
+        }
+        if let Some(active_ver) = persisted.active_version.clone() {
+            if !is_disk_version_newer_than_embedded(
+                &updates_dir,
+                &active_ver,
+                &embedded_meta,
+                prev_shell_version.as_deref(),
+            ) {
+                persisted.active_version = None;
+                if persisted.unconfirmed_version.as_deref() == Some(active_ver.as_str()) {
+                    persisted.unconfirmed_version = None;
+                }
+                pruned_stale_cache = true;
+            }
+        }
+        if let Some(confirmed_ver) = persisted.last_confirmed_version.clone() {
+            if !is_disk_version_newer_than_embedded(
+                &updates_dir,
+                &confirmed_ver,
+                &embedded_meta,
+                prev_shell_version.as_deref(),
+            ) {
+                persisted.last_confirmed_version = None;
+                pruned_stale_cache = true;
+            }
+        }
+        if let Some(unconfirmed_ver) = persisted.unconfirmed_version.clone() {
+            if !is_disk_version_newer_than_embedded(
+                &updates_dir,
+                &unconfirmed_ver,
+                &embedded_meta,
+                prev_shell_version.as_deref(),
+            ) {
+                persisted.unconfirmed_version = None;
+                pruned_stale_cache = true;
+            }
+        }
 
         // 1. 防白屏看门狗：若上次启动切换的版本未能完成 confirm_frontend_ready，则拉黑并自动回滚
         if let Some(failed_ver) = persisted.unconfirmed_version.take() {
@@ -129,6 +200,12 @@ impl HotUpdateManager {
                     ver != &failed_ver
                         && !persisted.blacklisted_versions.contains(ver)
                         && is_valid_version_dir(&updates_dir, ver)
+                        && is_disk_version_newer_than_embedded(
+                            &updates_dir,
+                            ver,
+                            &embedded_meta,
+                            prev_shell_version.as_deref(),
+                        )
                 });
             persisted.active_version = fallback;
             rolled_back_from = Some(failed_ver);
@@ -138,6 +215,12 @@ impl HotUpdateManager {
         if let Some(pending_ver) = persisted.pending_version.clone() {
             if !persisted.blacklisted_versions.contains(&pending_ver)
                 && is_valid_version_dir(&updates_dir, &pending_ver)
+                && is_disk_version_newer_than_embedded(
+                    &updates_dir,
+                    &pending_ver,
+                    &embedded_meta,
+                    prev_shell_version.as_deref(),
+                )
             {
                 persisted.active_version = Some(pending_ver.clone());
                 persisted.unconfirmed_version = Some(pending_ver);
@@ -159,6 +242,12 @@ impl HotUpdateManager {
                         ver != &active_ver
                             && !persisted.blacklisted_versions.contains(ver)
                             && is_valid_version_dir(&updates_dir, ver)
+                            && is_disk_version_newer_than_embedded(
+                                &updates_dir,
+                                ver,
+                                &embedded_meta,
+                                prev_shell_version.as_deref(),
+                            )
                     });
                 if persisted.unconfirmed_version.as_deref() == Some(active_ver.as_str()) {
                     persisted.unconfirmed_version = None;
@@ -166,7 +255,12 @@ impl HotUpdateManager {
             }
         }
 
+        persisted.last_shell_version = Some(SHELL_VERSION.to_string());
+
         let _ = save_state(&state_path, &persisted);
+        if pruned_stale_cache {
+            prune_old_versions(&updates_dir, &persisted);
+        }
 
         let initial_root = persisted
             .active_version
@@ -177,6 +271,7 @@ impl HotUpdateManager {
         Self {
             updates_dir,
             storage_mode,
+            embedded_meta,
             state: Mutex::new(persisted),
             active_root: RwLock::new(initial_root),
             rolled_back_from: Mutex::new(rolled_back_from),
@@ -457,6 +552,158 @@ fn evaluate_shell_update(
 
 fn is_shell_version_compatible(min_shell_version: &str) -> bool {
     parse_semver_tuple(SHELL_VERSION) >= parse_semver_tuple(min_shell_version)
+}
+
+/// 将 ISO-8601 北京时间（如 `2027-01-03T00:25:12+08:00`）或 buildId 中的 14 位时间戳
+/// 规范化为可按字典序精确比较的 `YYYYMMDDHHmmss` 字符串。
+fn parse_compact_beijing_timestamp(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+
+    // 1. 优先匹配 ISO-8601 前缀 YYYY-MM-DDTHH:MM:SS（全站统一 UTC+8 北京时间）
+    if trimmed.len() >= 19 {
+        let bytes = trimmed.as_bytes();
+        if bytes[4] == b'-'
+            && bytes[7] == b'-'
+            && (bytes[10] == b'T' || bytes[10] == b' ')
+            && bytes[13] == b':'
+            && bytes[16] == b':'
+        {
+            let digits: String = trimmed[..19]
+                .chars()
+                .filter(|c| c.is_ascii_digit())
+                .collect();
+            if digits.len() == 14 {
+                return Some(digits);
+            }
+        }
+    }
+
+    // 2. 兼容 buildId 格式（如 `0.2.0-20270103002512-abc1234`）中的 14 位连续数字段
+    for seg in trimmed.split(['-', '_', '+']) {
+        if seg.len() == 14 && seg.bytes().all(|b| b.is_ascii_digit()) {
+            return Some(seg.to_string());
+        }
+    }
+
+    None
+}
+
+fn parse_version_date_yyyymmdd(version: &str) -> Option<String> {
+    let trimmed = version.trim();
+    if trimmed.len() >= 10 {
+        let bytes = trimmed.as_bytes();
+        if bytes[4] == b'.' && bytes[7] == b'.' {
+            let digits: String = trimmed[..10]
+                .chars()
+                .filter(|c| c.is_ascii_digit())
+                .collect();
+            if digits.len() == 8 {
+                return Some(digits);
+            }
+        }
+    }
+    None
+}
+
+fn parse_frontend_meta_from_json(
+    bytes: &[u8],
+    fallback_semver: (u64, u64, u64),
+) -> Option<FrontendBuildMeta> {
+    let parsed = serde_json::from_slice::<FrontendVersionJson>(bytes).ok()?;
+    let semver = parse_strict_semver(&parsed.build_id).unwrap_or(fallback_semver);
+    let built_at_compact = parse_compact_beijing_timestamp(&parsed.built_at)
+        .or_else(|| parse_compact_beijing_timestamp(&parsed.build_id));
+    Some(FrontendBuildMeta {
+        semver,
+        built_at_compact,
+    })
+}
+
+fn read_embedded_frontend_meta(app: &AppHandle) -> FrontendBuildMeta {
+    let shell_semver = parse_semver_tuple(SHELL_VERSION);
+    if let Some(asset) = app.asset_resolver().get("version.json".to_string()) {
+        if let Some(meta) = parse_frontend_meta_from_json(&asset.bytes, shell_semver) {
+            return meta;
+        }
+    }
+    FrontendBuildMeta {
+        semver: shell_semver,
+        built_at_compact: None,
+    }
+}
+
+fn read_disk_frontend_meta(dir: &Path) -> Option<FrontendBuildMeta> {
+    let bytes = fs::read(dir.join("version.json")).ok()?;
+    let parsed = serde_json::from_slice::<FrontendVersionJson>(&bytes).ok()?;
+    let semver = parse_strict_semver(&parsed.build_id)?;
+    let built_at_compact = parse_compact_beijing_timestamp(&parsed.built_at)
+        .or_else(|| parse_compact_beijing_timestamp(&parsed.build_id));
+    Some(FrontendBuildMeta {
+        semver,
+        built_at_compact,
+    })
+}
+
+/// 判断磁盘热更目录中的前端包是否严格新于当前 `.exe` 内置 `dist`：
+/// 1. 优先按 SemVer 对比（如旧热更 `0.1.0` < 新壳内置 `0.2.0` 时直接判为过期）；
+/// 2. SemVer 相同时按北京时间构建时间戳对比（仅当热更包构建时间严格晚于内置前端时才启用）；
+/// 3. 无 `version.json` 的极老热更包，若外壳版本已升级或日期不晚于内置构建日则判为过期。
+fn is_disk_version_newer_than_embedded(
+    updates_dir: &Path,
+    version: &str,
+    embedded: &FrontendBuildMeta,
+    prev_shell_version: Option<&str>,
+) -> bool {
+    let dir = version_dir(updates_dir, version);
+    if let Some(disk_meta) = read_disk_frontend_meta(&dir) {
+        if disk_meta.semver != embedded.semver {
+            return disk_meta.semver > embedded.semver;
+        }
+        return match (
+            disk_meta.built_at_compact.as_deref(),
+            embedded.built_at_compact.as_deref(),
+        ) {
+            (Some(disk_ts), Some(embedded_ts)) => disk_ts > embedded_ts,
+            (Some(_), None) => true,
+            (None, Some(_)) => false,
+            (None, None) => true,
+        };
+    }
+
+    // 磁盘热更包缺少 version.json（极早期缓存）：若外壳版本已提升则一律优先内置前端
+    let prev_semver = prev_shell_version
+        .map(parse_semver_tuple)
+        .unwrap_or((0, 1, 0));
+    if embedded.semver > prev_semver {
+        return false;
+    }
+
+    if let (Some(disk_day), Some(embedded_ts)) = (
+        parse_version_date_yyyymmdd(version),
+        embedded.built_at_compact.as_deref(),
+    ) {
+        if embedded_ts.len() >= 8 {
+            return disk_day.as_str() > &embedded_ts[..8];
+        }
+    }
+
+    false
+}
+
+fn is_remote_manifest_older_or_equal_embedded(
+    manifest: &UpdateManifest,
+    embedded: &FrontendBuildMeta,
+) -> bool {
+    let Some(embedded_ts) = embedded.built_at_compact.as_deref() else {
+        return false;
+    };
+    let Some(remote_ts) = parse_compact_beijing_timestamp(&manifest.published_at) else {
+        return false;
+    };
+    remote_ts.as_str() <= embedded_ts
 }
 
 enum HttpFailure {
@@ -921,6 +1168,26 @@ pub async fn check_hot_update(
             pending_version,
             resolved_bundle_urls: Vec::new(),
             message: Some("当前已是最新前端版本".to_string()),
+            manifest: Some(manifest),
+            source_url: Some(source_url),
+        });
+    }
+
+    if active_version.is_none()
+        && is_remote_manifest_older_or_equal_embedded(&manifest, &manager.embedded_meta)
+    {
+        return Ok(CheckHotUpdateResult {
+            status: "up_to_date".to_string(),
+            has_update: false,
+            shell_update_required: false,
+            shell_update_available,
+            latest_shell_version,
+            shell_download_url,
+            current_shell_version: SHELL_VERSION.to_string(),
+            active_version,
+            pending_version,
+            resolved_bundle_urls: Vec::new(),
+            message: Some("当前内置版本已是最新前端版本".to_string()),
             manifest: Some(manifest),
             source_url: Some(source_url),
         });

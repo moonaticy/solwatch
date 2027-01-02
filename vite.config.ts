@@ -97,6 +97,7 @@ export default defineConfig(({ command, mode }) => {
   clearScreen: false,
   define: {
     __SOLWATCH_NETLIFY_DEPLOY__: JSON.stringify(isNetlifyDeploy),
+    __SOLWATCH_APP_VERSION__: JSON.stringify(appVersion),
     __SOLWATCH_BUILD_ID__: JSON.stringify(buildId),
   },
   plugins: [react(), tailwindcss(), versionManifestPlugin],

@@ -11,7 +11,19 @@ import {
 } from '../../utils/tooltipWarmup'
 import { ModalShell } from './ModalShell'
 
-export const APP_BETA_VERSION = 'v0.1 Beta'
+function formatBetaBadgeVersion(rawVersion: string): string {
+  const match = rawVersion.trim().match(/^(\d+)\.(\d+)/)
+  if (match) {
+    return `v${match[1]}.${match[2]} Beta`
+  }
+  return 'v0.2 Beta'
+}
+
+export const APP_BETA_VERSION = formatBetaBadgeVersion(
+  typeof __SOLWATCH_APP_VERSION__ === 'string'
+    ? __SOLWATCH_APP_VERSION__
+    : '0.2.0',
+)
 
 const ROADMAP_ITEMS = [
   '制作直观的图标以替代现在各模块下的占位符',
