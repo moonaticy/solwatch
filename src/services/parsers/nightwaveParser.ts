@@ -182,13 +182,15 @@ export function parseNightwave(
     const rawDesc = meta?.description
       ? (lookupDictText(zhDict, meta.description) ?? meta.description)
       : null
-    let description =
+    const rawDescWithCount =
       rawDesc && !rawDesc.includes('/Lotus/')
-        ? sanitizeGameMarkup(rawDesc)
+        ? meta?.required !== undefined
+          ? rawDesc.replace(/\|(?:COUNT|VAL)\|/gi, String(meta.required))
+          : rawDesc
         : ''
-    if (description && meta?.required !== undefined) {
-      description = description.replace(/\|COUNT\|/gi, String(meta.required))
-    }
+    const description = rawDescWithCount
+      ? sanitizeGameMarkup(rawDescWithCount)
+      : ''
 
     challenges.push({
       id: raw._id?.$oid ?? `${challengePath}-${expiryMs ?? idx}`,

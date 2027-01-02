@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { Clock, Monitor, Radio, RotateCcw } from 'lucide-react'
+import { Calculator, Clock, Monitor, Radio, RotateCcw } from 'lucide-react'
 import type {
   NightwaveChallengeItem,
   NightwaveChallengeTier,
   NightwaveData,
 } from '../../services/parsers/types'
 import { useLayoutStore } from '../../store/useLayoutStore'
-import { useTodoStore } from '../../store/useTodoStore'
+import {
+  useTodoStore,
+  type ArchivedNightwaveChallenge,
+} from '../../store/useTodoStore'
 import { formatCountdown, getNextBeijingMonday8amMs } from '../../utils/time'
+import { FloatingTooltip } from '../ui/ModifierTooltip'
 import {
   ElasticCheckboxIndicator,
   HideModuleButton,
@@ -28,14 +32,45 @@ export interface NightwaveCardProps {
 
 const TIER_META: Record<
   NightwaveChallengeTier,
-  { label: string; tone: string; standingLabel: string }
+  { label: string; tone: string }
 > = {
-  elite: { label: '精英每周', tone: 'violet', standingLabel: '7,000' },
-  weekly: { label: '每周', tone: 'steel', standingLabel: '4,500' },
-  daily: { label: '每日', tone: 'amber', standingLabel: '1,000' },
+  elite: { label: '精英', tone: 'violet' },
+  weekly: { label: '每周', tone: 'steel' },
+  daily: { label: '每日', tone: 'amber' },
 }
 
-const TIER_ORDER: readonly NightwaveChallengeTier[] = ['elite', 'weekly', 'daily']
+const RECOVERED_TOOLTIP_TEXT =
+  '本周的每周行动与每周精英行动低于3个时，就可以挑战已保留的行动。'
+
+const RECOVERED_SLOT_DEFAULTS: ReadonlyArray<{
+  id: string
+  title: string
+  defaultStanding: 4500 | 7000
+}> = [
+  { id: 'nw-recovered-slot-1', title: '保留行动 1', defaultStanding: 7000 },
+  { id: 'nw-recovered-slot-2', title: '保留行动 2', defaultStanding: 4500 },
+  { id: 'nw-recovered-slot-3', title: '保留行动 3', defaultStanding: 4500 },
+  { id: 'nw-recovered-slot-4', title: '保留行动 4', defaultStanding: 4500 },
+]
+
+interface DisplayRecoveredChallenge {
+  id: string
+  title: string
+  description: string
+  standing: number
+  isPlaceholder: boolean
+  defaultStanding: 4500 | 7000
+}
+
+function formatCompactDailyRemaining(targetMs: number, nowMs: number): string {
+  const totalSec = Math.max(0, Math.floor((targetMs - nowMs) / 1000))
+  const days = Math.floor(totalSec / 86400)
+  const hours = Math.floor((totalSec % 86400) / 3600)
+  if (days > 0) {
+    return `${days}天${String(hours).padStart(2, '0')}时`
+  }
+  return formatCountdown(targetMs, nowMs, { padHours: false })
+}
 
 export function NightwaveCard({
   data,
@@ -46,39 +81,109 @@ export function NightwaveCard({
   isEditMode = false,
   isGridMode = false,
 }: NightwaveCardProps) {
-  const rowRefs = useRef<Map<string, HTMLLabelElement>>(new Map())
+  const rowRefs = useRef<Map<string, HTMLElement>>(new Map())
   const { widthTier } = useCardLayout()
-  const isWide = widthTier === 'wide'
-  const isRegular = widthTier === 'regular'
+  const isTwoColCapable = widthTier === 'regular' || widthTier === 'wide'
+  const isQuarterWidth = widthTier === 'micro' || widthTier === 'quarter'
 
   const setCardVisible = useLayoutStore((s) => s.setCardVisible)
   const checkedIds = useTodoStore((s) => s.nightwaveCheckedIds)
+  const currentStanding = useTodoStore((s) => s.nightwaveCurrentStanding)
+  const weeklyArchive = useTodoStore((s) => s.nightwaveWeeklyArchive)
+  const recoveredSlotStanding = useTodoStore(
+    (s) => s.nightwaveRecoveredSlotStanding,
+  )
   const toggleNightwaveChecked = useTodoStore((s) => s.toggleNightwaveChecked)
   const pruneNightwaveChecked = useTodoStore((s) => s.pruneNightwaveChecked)
   const resetNightwaveChecks = useTodoStore((s) => s.resetNightwaveChecks)
+  const setNightwaveCurrentStanding = useTodoStore(
+    (s) => s.setNightwaveCurrentStanding,
+  )
+  const recordNightwaveWeeklyArchive = useTodoStore(
+    (s) => s.recordNightwaveWeeklyArchive,
+  )
+  const toggleNightwaveRecoveredSlotStanding = useTodoStore(
+    (s) => s.toggleNightwaveRecoveredSlotStanding,
+  )
 
-  // 自动清理已过期的午夜电波挑战 ID
+  // 自动记录本周活跃的每周/精英行动至本地档案，换周后未完成项自动转入「保留」列表
   useEffect(() => {
     if (data.isUnsupportedSource || data.challenges.length === 0) return
-    pruneNightwaveChecked(data.challenges.map((c) => c.id))
-  }, [data.isUnsupportedSource, data.challenges, pruneNightwaveChecked])
+    const archivable: ArchivedNightwaveChallenge[] = data.challenges
+      .filter((c) => c.tier === 'elite' || c.tier === 'weekly')
+      .map((c) => ({
+        id: c.id,
+        tier: c.tier === 'elite' ? 'elite' : 'weekly',
+        standing: c.standing,
+        title: c.title,
+        description: c.description,
+        expiryMs: c.expiryMs,
+      }))
+    if (archivable.length > 0) {
+      recordNightwaveWeeklyArchive(archivable)
+    }
+  }, [data.isUnsupportedSource, data.challenges, recordNightwaveWeeklyArchive])
 
   const checkedSet = useMemo(() => new Set(checkedIds), [checkedIds])
 
-  const grouped = useMemo(() => {
-    const map: Record<NightwaveChallengeTier, NightwaveChallengeItem[]> = {
-      elite: [],
-      weekly: [],
-      daily: [],
+  // 构建 4 项「保留」往期行动（优先展示本地自动归档的往期真实行动，不足 4 项以可切分值追赶槽位补齐以平衡左右双栏高度）
+  const recoveredItems = useMemo<DisplayRecoveredChallenge[]>(() => {
+    const activeIdSet = new Set(data.challenges.map((c) => c.id))
+    const archivedPast = weeklyArchive
+      .filter((item) => !activeIdSet.has(item.id))
+      .slice(0, RECOVERED_SLOT_DEFAULTS.length)
+      .map<DisplayRecoveredChallenge>((item) => ({
+        id: item.id,
+        title: item.title,
+        description: item.description || '往期未完成的每周/精英行动',
+        standing: item.standing,
+        isPlaceholder: false,
+        defaultStanding: item.tier === 'elite' ? 7000 : 4500,
+      }))
+
+    if (archivedPast.length >= RECOVERED_SLOT_DEFAULTS.length) {
+      return archivedPast
     }
-    for (const c of data.challenges) {
-      map[c.tier].push(c)
+
+    const result = [...archivedPast]
+    for (
+      let i = archivedPast.length;
+      i < RECOVERED_SLOT_DEFAULTS.length;
+      i += 1
+    ) {
+      const slot = RECOVERED_SLOT_DEFAULTS[i]
+      const standing = recoveredSlotStanding[slot.id] ?? slot.defaultStanding
+      result.push({
+        id: slot.id,
+        title: slot.title,
+        description:
+          standing === 7000
+            ? '往期未完成精英行动 · 点右侧分值可切换'
+            : '往期未完成每周行动 · 点右侧分值可切换',
+        standing,
+        isPlaceholder: true,
+        defaultStanding: slot.defaultStanding,
+      })
     }
-    return map
-  }, [data.challenges])
+    return result
+  }, [data.challenges, weeklyArchive, recoveredSlotStanding])
+
+  // 自动清理已失效的午夜电波勾选 ID（同时保留当前活跃任务与可见保留槽位）
+  useEffect(() => {
+    if (data.isUnsupportedSource || data.challenges.length === 0) return
+    pruneNightwaveChecked([
+      ...data.challenges.map((c) => c.id),
+      ...recoveredItems.map((r) => r.id),
+    ])
+  }, [
+    data.isUnsupportedSource,
+    data.challenges,
+    recoveredItems,
+    pruneNightwaveChecked,
+  ])
 
   const totalCount = data.challenges.length
-  const completedCount = useMemo(
+  const activeCompletedCount = useMemo(
     () =>
       data.challenges.reduce(
         (acc, c) => (checkedSet.has(c.id) ? acc + 1 : acc),
@@ -86,6 +191,30 @@ export function NightwaveCard({
       ),
     [data.challenges, checkedSet],
   )
+  const totalCheckedCount = useMemo(
+    () =>
+      activeCompletedCount +
+      recoveredItems.reduce(
+        (acc, r) => (checkedSet.has(r.id) ? acc + 1 : acc),
+        0,
+      ),
+    [activeCompletedCount, recoveredItems, checkedSet],
+  )
+
+  const selectedStanding = useMemo(() => {
+    const activeSum = data.challenges.reduce(
+      (sum, c) => (checkedSet.has(c.id) ? sum + c.standing : sum),
+      0,
+    )
+    const recoveredSum = recoveredItems.reduce(
+      (sum, r) => (checkedSet.has(r.id) ? sum + r.standing : sum),
+      0,
+    )
+    return activeSum + recoveredSum
+  }, [data.challenges, recoveredItems, checkedSet])
+
+  const totalStanding = currentStanding + selectedStanding
+  const rankGain = Math.floor(totalStanding / 10_000)
 
   const weeklyResetTargetMs =
     data.weeklyResetMs ?? getNextBeijingMonday8amMs(nowMs)
@@ -96,6 +225,15 @@ export function NightwaveCard({
   const handleToggle = (id: string) => {
     toggleNightwaveChecked(id)
     triggerElasticRowNudge(rowRefs.current.get(id) ?? null)
+  }
+
+  const handleStandingChange = (raw: string) => {
+    const digits = raw.replace(/[^\d]/g, '')
+    if (!digits) {
+      setNightwaveCurrentStanding(0)
+      return
+    }
+    setNightwaveCurrentStanding(Number.parseInt(digits, 10))
   }
 
   const renderChallengeItem = (item: NightwaveChallengeItem) => {
@@ -111,35 +249,59 @@ export function NightwaveCard({
         }}
         className={`flex cursor-pointer select-none items-start gap-2 rounded-[var(--radius-item)] border px-2.5 py-2 transition-colors ${
           isChecked
-            ? 'border-[var(--border-hairline)] bg-[var(--bg-item)]/45'
-            : 'border-[var(--border-hairline)] bg-[var(--bg-item)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-panel-hover)]'
+            ? 'border-[var(--accent-border)] bg-[var(--accent-soft)]/55'
+            : 'border-[var(--border-hairline)] bg-[var(--bg-panel)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-panel-hover)]'
         }`}
       >
         <div className="pt-0.5">
           <ElasticCheckboxIndicator
             checked={isChecked}
             onChange={() => handleToggle(item.id)}
-            ariaLabel={`${item.title} (${item.standing} 声望)`}
+            ariaLabel={`${meta.label} ${item.title} (${item.standing} 声望)`}
           />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className="wf-elastic-strike wf-body truncate font-semibold text-[var(--text-primary)]"
-              data-checked={isChecked ? 'true' : 'false'}
-            >
-              {item.title}
-            </span>
-            <span
-              className={`wf-micro shrink-0 rounded-[var(--radius-chip)] px-1.5 py-0.5 tabular-nums ${
-                isChecked
-                  ? 'bg-[var(--bg-panel)] text-[var(--text-muted)]'
-                  : 'wf-sem-badge'
-              }`}
-              data-sem-tone={isChecked ? undefined : meta.tone}
-            >
-              +{item.standing.toLocaleString('zh-CN')}
-            </span>
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <span
+                className={`wf-micro shrink-0 rounded-[var(--radius-chip)] px-1.5 py-0.5 ${
+                  isChecked
+                    ? 'bg-[var(--bg-card)] text-[var(--text-muted)]'
+                    : 'wf-sem-badge'
+                }`}
+                data-sem-tone={isChecked ? undefined : meta.tone}
+              >
+                {meta.label}
+              </span>
+              <span
+                title={item.title}
+                className="wf-elastic-strike wf-body truncate font-semibold text-[var(--text-primary)]"
+                data-checked={isChecked ? 'true' : 'false'}
+              >
+                {item.title}
+              </span>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1">
+              {item.isDaily && item.expiryMs !== null && (
+                <span
+                  title={`剩余 ${formatCountdown(item.expiryMs, nowMs, { padHours: true })}`}
+                  className="wf-micro inline-flex items-center gap-0.5 text-[var(--text-muted)]"
+                >
+                  <Clock className="h-2.5 w-2.5 opacity-75" aria-hidden="true" />
+                  <span>{formatCompactDailyRemaining(item.expiryMs, nowMs)}</span>
+                </span>
+              )}
+              <span
+                className={`wf-micro shrink-0 tabular-nums ${
+                  isChecked
+                    ? 'text-[var(--accent-text)]'
+                    : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                +{item.standing.toLocaleString('zh-CN')}
+              </span>
+            </div>
           </div>
           {item.description && (
             <p
@@ -152,17 +314,119 @@ export function NightwaveCard({
               {item.description}
             </p>
           )}
-          {item.isDaily && item.expiryMs !== null && (
-            <p className="wf-micro mt-1 inline-flex items-center gap-1 text-[var(--text-muted)]">
-              <Clock className="h-3 w-3 opacity-75" aria-hidden="true" />
-              <span>
-                剩余{' '}
-                {formatCountdown(item.expiryMs, nowMs, { padHours: true })}
+        </div>
+      </label>
+    )
+  }
+
+  const renderRecoveredItem = (item: DisplayRecoveredChallenge) => {
+    const isChecked = checkedSet.has(item.id)
+
+    return (
+      <div
+        key={item.id}
+        ref={(el) => {
+          if (el) rowRefs.current.set(item.id, el)
+          else rowRefs.current.delete(item.id)
+        }}
+        onClick={() => handleToggle(item.id)}
+        className={`flex cursor-pointer select-none items-start gap-2 rounded-[var(--radius-item)] border px-2.5 py-2 transition-colors ${
+          isChecked
+            ? 'border-[var(--accent-border)] bg-[var(--accent-soft)]/55'
+            : 'border-dashed border-[var(--border-strong)] bg-[var(--bg-panel)]/70 hover:border-[var(--accent-border)] hover:bg-[var(--bg-panel-hover)]'
+        }`}
+      >
+        <div
+          className="pt-0.5"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <ElasticCheckboxIndicator
+            checked={isChecked}
+            onChange={() => handleToggle(item.id)}
+            ariaLabel={`保留 ${item.title} (${item.standing} 声望)`}
+          />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <div
+                className="inline-flex shrink-0"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <FloatingTooltip
+                  title="保留行动规则"
+                  content={RECOVERED_TOOLTIP_TEXT}
+                  toggleOnClick={false}
+                  disabled={isEditMode}
+                  ariaLabel={`保留说明：${RECOVERED_TOOLTIP_TEXT}`}
+                  triggerClassName="inline-flex shrink-0 cursor-help rounded-[var(--radius-chip)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]"
+                >
+                  <span
+                    className={`wf-micro rounded-[var(--radius-chip)] px-1.5 py-0.5 ${
+                      isChecked
+                        ? 'bg-[var(--bg-card)] text-[var(--text-muted)]'
+                        : 'wf-sem-badge'
+                    }`}
+                    data-sem-tone={isChecked ? undefined : 'emerald'}
+                  >
+                    保留
+                  </span>
+                </FloatingTooltip>
+              </div>
+              <span
+                title={item.title}
+                className="wf-elastic-strike wf-body truncate font-semibold text-[var(--text-primary)]"
+                data-checked={isChecked ? 'true' : 'false'}
+              >
+                {item.title}
               </span>
+            </div>
+
+            {item.isPlaceholder ? (
+              <button
+                type="button"
+                title="点击切换保留行动分值（4,500 每周 / 7,000 精英）"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  toggleNightwaveRecoveredSlotStanding(
+                    item.id,
+                    item.defaultStanding,
+                  )
+                }}
+                className={`wf-micro shrink-0 cursor-pointer rounded-[var(--radius-chip)] px-1 py-0.5 tabular-nums transition-colors hover:bg-[var(--bg-card)] ${
+                  isChecked
+                    ? 'text-[var(--accent-text)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--accent-text)]'
+                }`}
+              >
+                +{item.standing.toLocaleString('zh-CN')}
+              </button>
+            ) : (
+              <span
+                className={`wf-micro shrink-0 tabular-nums ${
+                  isChecked
+                    ? 'text-[var(--accent-text)]'
+                    : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                +{item.standing.toLocaleString('zh-CN')}
+              </span>
+            )}
+          </div>
+          {item.description && (
+            <p
+              className={`wf-meta mt-0.5 truncate leading-snug ${
+                isChecked
+                  ? 'text-[var(--text-muted)]'
+                  : 'text-[var(--text-secondary)]'
+              }`}
+              title={item.description}
+            >
+              {item.description}
             </p>
           )}
         </div>
-      </label>
+      </div>
     )
   }
 
@@ -170,10 +434,10 @@ export function NightwaveCard({
     <CardShell
       title="午夜电波任务"
       titleExtra={
-        !data.isUnsupportedSource ? (
+        !data.isUnsupportedSource && !isQuarterWidth ? (
           <span className="wf-meta hidden font-normal text-[var(--text-secondary)] sm:inline">
             {data.seasonLabel}
-            {totalCount > 0 ? ` · ${completedCount}/${totalCount}` : ''}
+            {totalCount > 0 ? ` · ${activeCompletedCount}/${totalCount}` : ''}
           </span>
         ) : undefined
       }
@@ -181,13 +445,16 @@ export function NightwaveCard({
         !data.isUnsupportedSource ? (
           <span
             title="午夜电波周常重置倒计时（北京时间）"
-            className="wf-header-timer"
+            className={`wf-header-timer ${isQuarterWidth ? '!text-[12px]' : ''}`}
           >
-            <Clock className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
+            {!isQuarterWidth && (
+              <Clock className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
+            )}
             <span>{weeklyCountdown}</span>
           </span>
         ) : undefined
       }
+      bodyFlexColumn
       isLoading={isLoading}
       error={error}
       onRetry={onRetry}
@@ -200,9 +467,10 @@ export function NightwaveCard({
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <span className="wf-meta text-[var(--text-secondary)]">
-                已完成打卡：{completedCount}/{totalCount}
+                已勾选任务：{totalCheckedCount} 项（本周 {activeCompletedCount}/
+                {totalCount}）
               </span>
-              {completedCount > 0 && (
+              {totalCheckedCount > 0 && (
                 <button
                   type="button"
                   onClick={resetNightwaveChecks}
@@ -246,53 +514,75 @@ export function NightwaveCard({
           </p>
         </div>
       ) : (
-        <div
-          className={`grid gap-3 ${
-            isWide
-              ? 'grid-cols-3'
-              : isRegular
-                ? 'grid-cols-2'
-                : 'grid-cols-1'
-          }`}
-        >
-          {TIER_ORDER.map((tier) => {
-            const list = grouped[tier]
-            const meta = TIER_META[tier]
-            const tierDone = list.filter((c) => checkedSet.has(c.id)).length
-            return (
-              <div
-                key={tier}
-                className="flex flex-col rounded-[var(--radius-panel)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-3"
-              >
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className="wf-badge wf-sem-badge"
-                      data-sem-tone={meta.tone}
-                    >
-                      {meta.label}
-                    </span>
-                    <span className="wf-meta-tag tabular-nums">
-                      {meta.standingLabel} 声望
-                    </span>
-                  </div>
-                  <span className="wf-meta-tag tabular-nums">
-                    {tierDone}/{list.length}
-                  </span>
-                </div>
+        <div className="flex flex-1 flex-col gap-2.5">
+          {/* 无外层灰框，统一两列平铺展示（精英 → 每周 → 每日 → 4 项保留行动平衡右侧高度） */}
+          <div
+            className={`grid gap-2 ${
+              isTwoColCapable ? 'grid-cols-2' : 'grid-cols-1'
+            }`}
+          >
+            {data.challenges.map(renderChallengeItem)}
+            {recoveredItems.map(renderRecoveredItem)}
+          </div>
 
-                {list.length === 0 ? (
-                  <p className="wf-meta py-3 text-center text-[var(--text-muted)]">
-                    暂无该档位任务
-                  </p>
-                ) : (
-                  <div className="space-y-1.5">
-                    {list.map(renderChallengeItem)}
-                  </div>
+          {/* 底部积分计算器（自动贴底，实时联动上方活跃任务与保留任务勾选） */}
+          <div
+            data-no-drag="true"
+            className="mt-auto flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-panel)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3 py-2"
+          >
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <Calculator
+                className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+                aria-hidden="true"
+              />
+              <label className="inline-flex items-center gap-1.5">
+                <span className="wf-meta text-[var(--text-secondary)]">
+                  当前积分
+                </span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={currentStanding > 0 ? String(currentStanding) : ''}
+                  placeholder="0"
+                  aria-label="当前午夜电波积分"
+                  onChange={(e) => handleStandingChange(e.target.value)}
+                  className="wf-body h-7 w-20 rounded-[var(--radius-item)] border border-[var(--border-subtle)] bg-[var(--bg-item)] px-2 text-right font-semibold text-[var(--text-primary)] tabular-nums transition-colors placeholder:text-[var(--text-muted)] focus:border-[var(--accent-border)] focus:outline-none"
+                />
+              </label>
+
+              <span className="wf-meta text-[var(--text-muted)]">+</span>
+              <span
+                title="上方已勾选的本周与保留任务积分总和"
+                className="wf-body inline-flex items-baseline gap-1 font-semibold text-[var(--accent-text)] tabular-nums"
+              >
+                <span className="wf-meta font-normal text-[var(--text-secondary)]">
+                  本周
+                </span>
+                <span>{selectedStanding.toLocaleString('zh-CN')}</span>
+              </span>
+
+              <span className="wf-meta text-[var(--text-muted)]">=</span>
+              <span className="wf-body inline-flex items-baseline gap-1 font-bold text-[var(--text-primary)] tabular-nums">
+                <span>{totalStanding.toLocaleString('zh-CN')}</span>
+                {rankGain > 0 && (
+                  <span className="wf-micro rounded-full bg-[var(--accent-soft)] px-1.5 py-0.5 font-semibold text-[var(--accent-text)]">
+                    +{rankGain} 级
+                  </span>
                 )}
-              </div>
-            )
-          })}
+              </span>
+            </div>
+
+            {totalCheckedCount > 0 && (
+              <button
+                type="button"
+                onClick={resetNightwaveChecks}
+                className="wf-meta inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-1.5 py-0.5 font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-panel-hover)] hover:text-[var(--accent-text)]"
+              >
+                <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                <span>清空</span>
+              </button>
+            )}
+          </div>
         </div>
       )}
     </CardShell>

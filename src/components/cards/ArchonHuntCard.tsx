@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { Clock } from 'lucide-react'
 import { useShortCardBalance } from '../../hooks/useShortCardBalance'
 import { useWeeklyCheck } from '../../hooks/useWeeklyCheck'
+import { getNextArchonBoss } from '../../services/parsers/archonHuntParser'
 import { COLLAPSED_STRIP_MAX_H } from '../../store/defaultLayouts'
 import { useEndgameDataStore } from '../../store/useEndgameDataStore'
 import { useLayoutStore } from '../../store/useLayoutStore'
@@ -97,6 +98,14 @@ export function ArchonHuntCard({
   const isNarrowWidth =
     isGridMode && (isQuarterWidth || widthTier === 'compact')
 
+  const shardTone = data
+    ? SHARD_SEMANTIC_TONE[data.shardColor]
+    : SHARD_SEMANTIC_TONE.crimson
+  const nextBoss = data ? getNextArchonBoss(data.bossKey) : null
+  const nextShardTone = nextBoss
+    ? SHARD_SEMANTIC_TONE[nextBoss.shardColor]
+    : SHARD_SEMANTIC_TONE.crimson
+
   const balance = useShortCardBalance({
     enabled:
       allowShortCardBalance &&
@@ -108,17 +117,16 @@ export function ArchonHuntCard({
     maxGapPx: 16,
     maxItemPadYDeltaPx: 3,
     maxSurplusPx: shortCardBalanceMaxSurplusPx,
-    maxChromeDeltaPx: 18,
+    maxChromeDeltaPx: 16,
+    resetKey: nextBoss ? 'with-next' : 'solo',
   })
-  const panelPadYExtra = Math.floor(balance.chromeDeltaPx / 3)
-  const outerGapExtra = balance.chromeDeltaPx - panelPadYExtra * 2
+  const panelPadYExtra = Math.floor(balance.chromeDeltaPx / 4)
+  const outerGapExtra = nextBoss
+    ? panelPadYExtra
+    : balance.chromeDeltaPx - panelPadYExtra * 2
   const baseOuterGap = isNarrowWidth ? 8 : 10
   const basePanelPadY = isNarrowWidth ? 8 : 10
   const baseItemPadY = isNarrowWidth ? 6 : 8
-
-  const shardTone = data
-    ? SHARD_SEMANTIC_TONE[data.shardColor]
-    : SHARD_SEMANTIC_TONE.crimson
 
   const headerRight = (
     <span
@@ -286,14 +294,6 @@ export function ArchonHuntCard({
               {isQuarterWidth ? (
                 <>
                   <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                    <span
-                      title={data.bossName}
-                      className="wf-elastic-strike wf-title-sub min-w-0 truncate"
-                      data-checked={isDone ? 'true' : 'false'}
-                    >
-                      {data.bossName}
-                    </span>
-
                     <div className="flex min-w-0 items-center">
                       <span
                         data-sem-tone={shardTone}
@@ -307,6 +307,14 @@ export function ArchonHuntCard({
                         <span className="truncate">{data.shardName}</span>
                       </span>
                     </div>
+
+                    <span
+                      title={data.bossName}
+                      className="wf-elastic-strike wf-title-sub min-w-0 truncate"
+                      data-checked={isDone ? 'true' : 'false'}
+                    >
+                      {data.bossName}
+                    </span>
                   </div>
 
                   <label
@@ -465,6 +473,47 @@ export function ArchonHuntCard({
                 ))
               )}
             </div>
+
+            {/* 下周预告（与本周 Boss 栏位完全同款样式：源力石在上、Boss 名在下，右侧垂直居中展示「下周」） */}
+            {nextBoss && (
+              <div
+                title={`下周执刑官：${nextBoss.bossName}（${nextBoss.shardName}）`}
+                className={`shrink-0 rounded-[var(--radius-panel)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] ${
+                  isQuarterWidth
+                    ? 'flex items-center justify-between gap-2 px-2.5 py-2'
+                    : isNarrowWidth
+                      ? 'flex flex-wrap items-center justify-between gap-2 px-3 py-2'
+                      : 'flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5'
+                }`}
+              >
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <div className="flex min-w-0 items-center">
+                    <span
+                      data-sem-tone={nextShardTone}
+                      data-has-dot="true"
+                      className="wf-badge wf-sem-badge max-w-full gap-1.5"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="wf-sem-dot h-1.5 w-1.5 shrink-0 rounded-full"
+                      />
+                      <span className="truncate">{nextBoss.shardName}</span>
+                    </span>
+                  </div>
+
+                  <span
+                    title={nextBoss.bossName}
+                    className="wf-title-sub min-w-0 truncate text-[var(--text-primary)]"
+                  >
+                    {nextBoss.bossName}
+                  </span>
+                </div>
+
+                <span className="wf-meta shrink-0 py-0.5 font-semibold text-[var(--text-secondary)]">
+                  下周
+                </span>
+              </div>
+            )}
           </div>
         </div>
       )}

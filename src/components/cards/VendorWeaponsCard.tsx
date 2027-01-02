@@ -414,18 +414,18 @@ export function VendorWeaponsCard({
         onClick={() => setIsCatalogOpen(true)}
         title="点击打开武器图鉴"
         aria-label={`查看武器收集进度：信条 ${tenetMaxedCount}/${tenetTotalCount}，终幕 ${codaMaxedCount}/${codaTotalCount}，点击打开武器图鉴`}
-        className="group flex flex-1 cursor-pointer flex-col justify-center gap-3 rounded-[var(--radius-panel)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3.5 py-3 text-left transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--bg-panel-hover)]"
+        className="group grid flex-1 cursor-pointer grid-cols-2 items-center gap-3 rounded-[var(--radius-panel)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3.5 py-3 text-left transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--bg-panel-hover)]"
       >
-        <div className="space-y-1.5">
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="wf-body font-semibold text-[var(--text-primary)]">
+        <div className="min-w-0 space-y-1.5">
+          <div className="flex items-baseline justify-between gap-1.5">
+            <span className="wf-title-item text-[var(--text-primary)]">
               信条
             </span>
-            <span className="inline-flex items-baseline gap-1 tabular-nums">
-              <span className="text-[15px] font-semibold leading-none text-[var(--text-primary)]">
+            <span className="inline-flex items-baseline gap-0.5 tabular-nums">
+              <span className="text-[16px] font-bold leading-none text-[var(--text-primary)]">
                 <SlidingNumber value={tenetMaxedCount} />
               </span>
-              <span className="wf-meta text-[var(--text-secondary)]">
+              <span className="wf-body text-[var(--text-secondary)]">
                 / {tenetTotalCount}
               </span>
             </span>
@@ -438,16 +438,16 @@ export function VendorWeaponsCard({
           </div>
         </div>
 
-        <div className="space-y-1.5">
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="wf-body font-semibold text-[var(--text-primary)]">
+        <div className="min-w-0 space-y-1.5">
+          <div className="flex items-baseline justify-between gap-1.5">
+            <span className="wf-title-item text-[var(--text-primary)]">
               终幕
             </span>
-            <span className="inline-flex items-baseline gap-1 tabular-nums">
-              <span className="text-[15px] font-semibold leading-none text-[var(--text-primary)]">
+            <span className="inline-flex items-baseline gap-0.5 tabular-nums">
+              <span className="text-[16px] font-bold leading-none text-[var(--text-primary)]">
                 <SlidingNumber value={codaMaxedCount} />
               </span>
-              <span className="wf-meta text-[var(--text-secondary)]">
+              <span className="wf-body text-[var(--text-secondary)]">
                 / {codaTotalCount}
               </span>
             </span>

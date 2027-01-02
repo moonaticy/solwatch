@@ -39,6 +39,48 @@ const ARCHON_BOSS_MAP: Record<string, ArchonBossMeta> = {
   },
 }
 
+const ARCHON_ROTATION_ORDER: readonly string[] = [
+  'SORTIE_BOSS_AMAR',
+  'SORTIE_BOSS_NIRA',
+  'SORTIE_BOSS_BOREAL',
+]
+
+export interface NextArchonBossInfo {
+  bossKey: string
+  bossName: string
+  shortBossName: string
+  shardName: string
+  shortShardName: string
+  shardColor: ArchonShardColor
+}
+
+/** 按官方固定 3 周轮换（狼主深红 → 蛇主琥珀 → 枭主蔚蓝）推算下周执刑官与源力石 */
+export function getNextArchonBoss(
+  currentBossKey: string | undefined | null,
+): NextArchonBossInfo | null {
+  const normalized = (currentBossKey ?? '').trim().toUpperCase()
+  let idx = ARCHON_ROTATION_ORDER.indexOf(normalized)
+  if (idx < 0) {
+    if (normalized.includes('AMAR')) idx = 0
+    else if (normalized.includes('NIRA')) idx = 1
+    else if (normalized.includes('BOREAL')) idx = 2
+  }
+  if (idx < 0) return null
+
+  const nextKey = ARCHON_ROTATION_ORDER[(idx + 1) % ARCHON_ROTATION_ORDER.length]
+  const meta = ARCHON_BOSS_MAP[nextKey]
+  if (!meta) return null
+
+  return {
+    bossKey: nextKey,
+    bossName: meta.bossName,
+    shortBossName: meta.bossName.replace(/^执刑官/, ''),
+    shardName: meta.shardName,
+    shortShardName: meta.shardName.replace(/执刑官/, ''),
+    shardColor: meta.shardColor,
+  }
+}
+
 function resolveArchonBoss(rawBossKey: string | undefined | null): {
   bossKey: string
   bossName: string

@@ -34,6 +34,7 @@ export function SyndicatesCard({
 }: SyndicatesCardProps) {
   const { widthTier } = useCardLayout()
   const isQuarterWidth = widthTier === 'micro' || widthTier === 'quarter'
+  const isTwoColCapable = widthTier === 'regular' || widthTier === 'wide'
 
   const watchedSyndicates = useLayoutStore((s) => s.watchedSyndicates)
   const toggleWatchedSyndicate = useLayoutStore((s) => s.toggleWatchedSyndicate)
@@ -139,11 +140,13 @@ export function SyndicatesCard({
         </div>
       ) : (
         <div className="space-y-2.5">
-          {/* 固定 3×2 左三/右三集团筛选胶囊：全名显示，无左侧勾选图标以防窄卡折行 */}
+          {/* 半宽/宽卡单行 6 集团等宽排布（全选亦不增宽不换行）；窄卡自动回落 3×2 两行左三/右三 */}
           <div
             role="group"
             aria-label="筛选关注集团"
-            className="grid grid-cols-3 gap-1"
+            className={`grid gap-1 ${
+              isTwoColCapable ? 'grid-cols-6' : 'grid-cols-3'
+            }`}
           >
             {BASE_SYNDICATE_LIST.map((syn) => {
               const selected = watchedSet.has(syn.tag)
@@ -177,54 +180,77 @@ export function SyndicatesCard({
               </p>
             </div>
           ) : (
-            <div className="space-y-2">
-              {filteredGroups.map((group) => (
-                <div
-                  key={group.tag}
-                  className="rounded-[var(--radius-panel)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-2.5"
-                >
-                  <div className="mb-1.5 flex items-center justify-between gap-2">
-                    <span className="wf-body font-semibold text-[var(--text-primary)]">
-                      {group.name}
-                    </span>
-                    <span className="wf-meta-tag tabular-nums">
-                      {group.missions.length} 个节点
-                    </span>
-                  </div>
+            /* 半宽/宽卡采用「两模块两列 + 奇数末项通栏两列」排布，节点条目精炼单行展示 */
+            <div
+              className={
+                isTwoColCapable
+                  ? 'grid grid-cols-2 gap-2.5'
+                  : 'space-y-2'
+              }
+            >
+              {filteredGroups.map((group, groupIdx) => {
+                const isLastOddFull =
+                  isTwoColCapable &&
+                  filteredGroups.length % 2 === 1 &&
+                  groupIdx === filteredGroups.length - 1
 
-                  {group.missions.length === 0 ? (
-                    <p className="wf-meta text-[var(--text-muted)]">
-                      暂无活跃节点
-                    </p>
-                  ) : (
-                    <div className="space-y-1.5">
-                      {group.missions.map((m, idx) => (
-                        <div
-                          key={`${group.tag}-${m.nodeCode}-${idx}`}
-                          className="rounded-[var(--radius-item)] border border-[var(--border-hairline)] bg-[var(--bg-item)] px-2.5 py-1.5"
-                        >
-                          <div className="flex items-center gap-1.5">
-                            <span className="wf-title-item truncate text-[var(--text-primary)]">
-                              {m.missionType}
-                            </span>
-                            {m.faction && m.faction !== '未知派系' && (
-                              <span className="wf-meta-tag shrink-0 rounded-[var(--radius-chip)] bg-[var(--bg-panel)] px-1.5 py-0.5">
-                                {m.faction}
-                              </span>
-                            )}
-                          </div>
-                          <p className="wf-meta mt-0.5 flex items-center gap-1 truncate text-[var(--text-secondary)]">
-                            <PlanetIcon name={m.planetName} />
-                            <span className="truncate">
-                              {m.planetName} · {m.nodeName}
-                            </span>
-                          </p>
-                        </div>
-                      ))}
+                return (
+                  <div
+                    key={group.tag}
+                    className={`rounded-[var(--radius-panel)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-2.5 ${
+                      isLastOddFull ? 'col-span-2' : ''
+                    }`}
+                  >
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <span className="wf-body font-semibold text-[var(--text-primary)]">
+                        {group.name}
+                      </span>
+                      <span className="wf-meta-tag tabular-nums">
+                        {group.missions.length} 个节点
+                      </span>
                     </div>
-                  )}
-                </div>
-              ))}
+
+                    {group.missions.length === 0 ? (
+                      <p className="wf-meta text-[var(--text-muted)]">
+                        暂无活跃节点
+                      </p>
+                    ) : (
+                      <div
+                        className={
+                          isLastOddFull
+                            ? 'grid grid-cols-2 gap-1.5'
+                            : 'space-y-1'
+                        }
+                      >
+                        {group.missions.map((m, idx) => (
+                          <div
+                            key={`${group.tag}-${m.nodeCode}-${idx}`}
+                            title={`${m.missionType} (${m.faction}) · ${m.planetName} · ${m.nodeName}`}
+                            className="flex items-center justify-between gap-1.5 rounded-[var(--radius-item)] border border-[var(--border-hairline)] bg-[var(--bg-item)] px-2 py-1.5"
+                          >
+                            <div className="flex min-w-0 shrink-0 items-center gap-1">
+                              <span className="wf-body shrink-0 font-semibold text-[var(--text-primary)]">
+                                {m.missionType}
+                              </span>
+                              {m.faction && m.faction !== '未知派系' && (
+                                <span className="wf-micro shrink-0 rounded-[var(--radius-chip)] bg-[var(--bg-panel)] px-1 py-0.5 font-normal text-[var(--text-secondary)]">
+                                  {m.faction}
+                                </span>
+                              )}
+                            </div>
+                            <span className="wf-meta flex min-w-0 items-center gap-1 truncate text-[var(--text-secondary)]">
+                              <PlanetIcon name={m.planetName} />
+                              <span className="truncate">
+                                {m.planetName} · {m.nodeName}
+                              </span>
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
             </div>
           )}
         </div>

@@ -332,6 +332,7 @@ export function DashboardGrid({
   const isLongListCard = (cardId: CardId): boolean =>
     cardId === 'fissures' ||
     cardId === 'arbitration' ||
+    cardId === 'steelPath' ||
     (cardId === 'voidTrader' && isBaroActive)
 
   const getSoloScrollMaxHeightPx = (cardId: CardId): number => {
@@ -339,7 +340,7 @@ export function DashboardGrid({
       const configured = computeGridPixelHeight(voidTraderConfig.activeH)
       return Math.max(360, Math.min(760, configured || 560))
     }
-    if (cardId === 'arbitration') {
+    if (cardId === 'arbitration' || cardId === 'steelPath') {
       const configured = computeGridPixelHeight(activeBreakpointLayout[cardId].h)
       return Math.max(360, Math.min(640, configured || 464))
     }

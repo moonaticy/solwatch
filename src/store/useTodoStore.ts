@@ -8,6 +8,17 @@ import { safeLocalStorage } from './safeStorage'
  */
 export const WEEKLY_TODOS_STORAGE_KEY = 'wf-status-hub-weekly-todos-v1'
 
+export interface ArchivedNightwaveChallenge {
+  id: string
+  tier: 'elite' | 'weekly'
+  standing: number
+  title: string
+  description: string
+  expiryMs: number | null
+}
+
+const MAX_NIGHTWAVE_ARCHIVE = 24
+
 function sanitizeIncursionCheckedIds(raw: unknown): string[] {
   if (!Array.isArray(raw)) return []
   const unique = new Set<string>()
@@ -19,10 +30,60 @@ function sanitizeIncursionCheckedIds(raw: unknown): string[] {
   return Array.from(unique)
 }
 
+function sanitizeNightwaveArchive(raw: unknown): ArchivedNightwaveChallenge[] {
+  if (!Array.isArray(raw)) return []
+  const seen = new Set<string>()
+  const result: ArchivedNightwaveChallenge[] = []
+  for (const item of raw) {
+    if (result.length >= MAX_NIGHTWAVE_ARCHIVE) break
+    if (!item || typeof item !== 'object') continue
+    const rec = item as Partial<ArchivedNightwaveChallenge>
+    const id = typeof rec.id === 'string' ? rec.id.trim() : ''
+    const title = typeof rec.title === 'string' ? rec.title.trim() : ''
+    if (!id || !title || seen.has(id)) continue
+    seen.add(id)
+    const tier = rec.tier === 'elite' ? 'elite' : 'weekly'
+    const standing =
+      typeof rec.standing === 'number' && Number.isFinite(rec.standing)
+        ? Math.trunc(rec.standing)
+        : tier === 'elite'
+          ? 7000
+          : 4500
+    result.push({
+      id,
+      tier,
+      standing,
+      title,
+      description: typeof rec.description === 'string' ? rec.description : '',
+      expiryMs:
+        typeof rec.expiryMs === 'number' && Number.isFinite(rec.expiryMs)
+          ? rec.expiryMs
+          : null,
+    })
+  }
+  return result
+}
+
+function sanitizeRecoveredSlotStanding(
+  raw: unknown,
+): Record<string, 4500 | 7000> {
+  const result: Record<string, 4500 | 7000> = {}
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return result
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (v === 4500 || v === 7000) {
+      result[k] = v
+    }
+  }
+  return result
+}
+
 interface PersistedTodoSlice {
   incursionDailyCycleStartMs: number
   incursionCheckedIds: string[]
   nightwaveCheckedIds: string[]
+  nightwaveCurrentStanding: number
+  nightwaveWeeklyArchive: ArchivedNightwaveChallenge[]
+  nightwaveRecoveredSlotStanding: Record<string, 4500 | 7000>
 }
 
 export interface TodoStoreState extends PersistedTodoSlice {
@@ -31,8 +92,16 @@ export interface TodoStoreState extends PersistedTodoSlice {
   toggleIncursionChecked: (incursionId: string, nowMs: number) => void
   resetDailyIncursionChecks: (nowMs: number) => void
   toggleNightwaveChecked: (challengeId: string) => void
-  pruneNightwaveChecked: (activeIds: readonly string[]) => void
+  pruneNightwaveChecked: (validIds: readonly string[]) => void
   resetNightwaveChecks: () => void
+  setNightwaveCurrentStanding: (standing: number) => void
+  recordNightwaveWeeklyArchive: (
+    items: readonly ArchivedNightwaveChallenge[],
+  ) => void
+  toggleNightwaveRecoveredSlotStanding: (
+    slotId: string,
+    defaultStanding: 4500 | 7000,
+  ) => void
 }
 
 export const useTodoStore = create<TodoStoreState>()(
@@ -41,6 +110,9 @@ export const useTodoStore = create<TodoStoreState>()(
       incursionDailyCycleStartMs: getBeijingDailyCycleStartMs(Date.now()),
       incursionCheckedIds: [],
       nightwaveCheckedIds: [],
+      nightwaveCurrentStanding: 0,
+      nightwaveWeeklyArchive: [],
+      nightwaveRecoveredSlotStanding: {},
 
       syncResetCycles: (nowMs) =>
         set((state) => {
@@ -87,13 +159,13 @@ export const useTodoStore = create<TodoStoreState>()(
           }
         }),
 
-      pruneNightwaveChecked: (activeIds) =>
+      pruneNightwaveChecked: (validIds) =>
         set((state) => {
-          if (state.nightwaveCheckedIds.length === 0 || activeIds.length === 0) {
+          if (state.nightwaveCheckedIds.length === 0 || validIds.length === 0) {
             return state
           }
-          const activeSet = new Set(activeIds)
-          const next = state.nightwaveCheckedIds.filter((id) => activeSet.has(id))
+          const validSet = new Set(validIds)
+          const next = state.nightwaveCheckedIds.filter((id) => validSet.has(id))
           if (next.length === state.nightwaveCheckedIds.length) {
             return state
           }
@@ -101,6 +173,52 @@ export const useTodoStore = create<TodoStoreState>()(
         }),
 
       resetNightwaveChecks: () => set({ nightwaveCheckedIds: [] }),
+
+      setNightwaveCurrentStanding: (standing) =>
+        set({
+          nightwaveCurrentStanding: Number.isFinite(standing)
+            ? Math.max(0, Math.min(9_999_999, Math.trunc(standing)))
+            : 0,
+        }),
+
+      recordNightwaveWeeklyArchive: (items) =>
+        set((state) => {
+          if (items.length === 0) return state
+          const map = new Map<string, ArchivedNightwaveChallenge>()
+          for (const existing of state.nightwaveWeeklyArchive) {
+            map.set(existing.id, existing)
+          }
+          let changed = false
+          for (const item of items) {
+            const prev = map.get(item.id)
+            if (
+              !prev ||
+              prev.title !== item.title ||
+              prev.description !== item.description ||
+              prev.standing !== item.standing
+            ) {
+              map.set(item.id, item)
+              changed = true
+            }
+          }
+          if (!changed) return state
+          const merged = Array.from(map.values())
+            .sort((a, b) => (b.expiryMs ?? 0) - (a.expiryMs ?? 0))
+            .slice(0, MAX_NIGHTWAVE_ARCHIVE)
+          return { nightwaveWeeklyArchive: merged }
+        }),
+
+      toggleNightwaveRecoveredSlotStanding: (slotId, defaultStanding) =>
+        set((state) => {
+          const current =
+            state.nightwaveRecoveredSlotStanding[slotId] ?? defaultStanding
+          return {
+            nightwaveRecoveredSlotStanding: {
+              ...state.nightwaveRecoveredSlotStanding,
+              [slotId]: current === 7000 ? 4500 : 7000,
+            },
+          }
+        }),
     }),
     {
       name: WEEKLY_TODOS_STORAGE_KEY,
@@ -110,6 +228,9 @@ export const useTodoStore = create<TodoStoreState>()(
         incursionDailyCycleStartMs: state.incursionDailyCycleStartMs,
         incursionCheckedIds: state.incursionCheckedIds,
         nightwaveCheckedIds: state.nightwaveCheckedIds,
+        nightwaveCurrentStanding: state.nightwaveCurrentStanding,
+        nightwaveWeeklyArchive: state.nightwaveWeeklyArchive,
+        nightwaveRecoveredSlotStanding: state.nightwaveRecoveredSlotStanding,
       }),
       merge: (persistedState, currentState) => {
         const expectedDailyStart = getBeijingDailyCycleStartMs(Date.now())
@@ -134,11 +255,24 @@ export const useTodoStore = create<TodoStoreState>()(
           raw.nightwaveCheckedIds,
         )
 
+        const nightwaveCurrentStanding =
+          typeof raw.nightwaveCurrentStanding === 'number' &&
+          Number.isFinite(raw.nightwaveCurrentStanding)
+            ? Math.max(0, Math.min(9_999_999, Math.trunc(raw.nightwaveCurrentStanding)))
+            : 0
+
         return {
           ...currentState,
           incursionDailyCycleStartMs: expectedDailyStart,
           incursionCheckedIds,
           nightwaveCheckedIds,
+          nightwaveCurrentStanding,
+          nightwaveWeeklyArchive: sanitizeNightwaveArchive(
+            raw.nightwaveWeeklyArchive,
+          ),
+          nightwaveRecoveredSlotStanding: sanitizeRecoveredSlotStanding(
+            raw.nightwaveRecoveredSlotStanding,
+          ),
         }
       },
     },

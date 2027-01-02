@@ -2114,74 +2114,77 @@ export function migrateLayoutsV33ToV34(
       }
     }
 
-    // 2. 长期信息页注入 syndicates / nightwave / steelPath
+    // 2. 长期信息页注入 steelPath / nightwave / syndicates
     const longtermExisting = PAGE_CARD_IDS.longterm
       .filter((id) => !missingSet.has(id))
       .map((id) => bpMap[id])
 
     if (isDesktop) {
-      if (missingSet.has('syndicates')) {
+      if (missingSet.has('steelPath')) {
         const sortie = bpMap.sortie
         const cand: SavedCardLayout = {
-          ...defaults.syndicates,
+          ...defaults.steelPath,
           x: 9,
           y: sortie.y,
-          w: defaults.syndicates.w,
+          w: defaults.steelPath.w,
           h: sortie.h,
         }
         const overlaps = longtermExisting.some((item) =>
           layoutRectsOverlap(cand, item),
         )
         if (!overlaps) {
-          bpMap.syndicates = cand
+          bpMap.steelPath = cand
         } else {
           const maxBottom = longtermExisting.reduce(
             (m, it) => Math.max(m, it.y + it.h),
             0,
           )
-          bpMap.syndicates = {
-            ...defaults.syndicates,
+          bpMap.steelPath = {
+            ...defaults.steelPath,
             x: 0,
             y: Math.min(GRID_MAX_Y, maxBottom),
           }
         }
       }
 
-      // 将 nightwave(12) 与 steelPath(6) 插入 voidTrader 原位置上方，顺移 voidTrader 及更下方卡片
+      // 将 nightwave(6) + syndicates(6) 同行并排插入 voidTrader 原位置上方，顺移 voidTrader 及更下方卡片
       const needNightwave = missingSet.has('nightwave')
-      const needSteelPath = missingSet.has('steelPath')
-      if (needNightwave || needSteelPath) {
+      const needSyndicates = missingSet.has('syndicates')
+      if (needNightwave || needSyndicates) {
         const vt = bpMap.voidTrader
         const insertY = vt ? vt.y : defaults.nightwave.y
-        const addedH =
-          (needNightwave ? defaults.nightwave.h : 0) +
-          (needSteelPath ? defaults.steelPath.h : 0)
+        const rowH = Math.max(
+          needNightwave ? defaults.nightwave.h : 0,
+          needSyndicates ? defaults.syndicates.h : 0,
+        )
 
         PAGE_CARD_IDS.longterm.forEach((id) => {
-          if (id === 'nightwave' || id === 'steelPath') return
+          if (id === 'nightwave' || id === 'syndicates') return
           const item = bpMap[id]
           if (item && item.y >= insertY) {
             bpMap[id] = {
               ...item,
-              y: Math.min(GRID_MAX_Y, item.y + addedH),
+              y: Math.min(GRID_MAX_Y, item.y + rowH),
             }
           }
         })
 
-        let cursorY = insertY
         if (needNightwave) {
           bpMap.nightwave = {
             ...defaults.nightwave,
             x: 0,
-            y: Math.min(GRID_MAX_Y, cursorY),
+            y: Math.min(GRID_MAX_Y, insertY),
+            w: defaults.nightwave.w,
+            h: rowH,
           }
-          cursorY += defaults.nightwave.h
         }
-        if (needSteelPath) {
-          bpMap.steelPath = {
-            ...defaults.steelPath,
-            x: 0,
-            y: Math.min(GRID_MAX_Y, cursorY),
+        if (needSyndicates) {
+          bpMap.syndicates = {
+            ...defaults.syndicates,
+            x: needNightwave ? 6 : 0,
+            y: Math.min(GRID_MAX_Y, insertY),
+            w: defaults.syndicates.w,
+            h: rowH,
           }
         }
       }

@@ -989,20 +989,20 @@ export function CircuitCard({
         onClick={() => setIsCalendarOpen(true)}
         title="点击打开无尽回廊轮换日历与图鉴"
         aria-label={`查看无尽回廊收集进度：普通战甲 ${normalMasteredTotal}/${normalTotalCount}，钢铁灵化 ${steelMasteredTotal}/${steelTotalCount}，点击打开轮换日历`}
-        className={`group flex-1 cursor-pointer flex-col justify-center gap-3 rounded-[var(--radius-panel)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3.5 py-3 text-left transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--bg-panel-hover)] ${
+        className={`group flex-1 cursor-pointer flex-col justify-center gap-3.5 rounded-[var(--radius-panel)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3.5 py-3.5 text-left transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--bg-panel-hover)] ${
           isGridMode ? 'flex' : 'hidden sm:flex'
         }`}
       >
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="wf-body font-semibold text-[var(--text-primary)]">
+            <span className="wf-title-item text-[var(--text-primary)]">
               普通战甲
             </span>
             <span className="inline-flex items-baseline gap-1 tabular-nums">
-              <span className="text-[15px] font-semibold leading-none text-[var(--text-primary)]">
+              <span className="text-[16px] font-bold leading-none text-[var(--text-primary)]">
                 <SlidingNumber value={normalMasteredTotal} />
               </span>
-              <span className="wf-meta text-[var(--text-secondary)]">
+              <span className="wf-body text-[var(--text-secondary)]">
                 / {normalTotalCount}
               </span>
             </span>
@@ -1017,14 +1017,14 @@ export function CircuitCard({
 
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="wf-body font-semibold text-[var(--text-primary)]">
+            <span className="wf-title-item text-[var(--text-primary)]">
               钢铁灵化
             </span>
             <span className="inline-flex items-baseline gap-1 tabular-nums">
-              <span className="text-[15px] font-semibold leading-none text-[var(--text-primary)]">
+              <span className="text-[16px] font-bold leading-none text-[var(--text-primary)]">
                 <SlidingNumber value={steelMasteredTotal} />
               </span>
-              <span className="wf-meta text-[var(--text-secondary)]">
+              <span className="wf-body text-[var(--text-secondary)]">
                 / {steelTotalCount}
               </span>
             </span>
