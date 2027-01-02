@@ -168,7 +168,7 @@ export function Calendar1999Card({
       return (
         <div
           key={`day-${entry.day}-birthday-${b.englishName}`}
-          className="flex flex-col gap-2 rounded-[var(--radius-item)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-2.5"
+          className="flex flex-col gap-1.5 rounded-[var(--radius-item)] border border-[var(--border-hairline)] bg-[var(--bg-item)] px-2.5 py-2"
         >
           <div className="flex items-center justify-between gap-2">
             <span
@@ -183,7 +183,7 @@ export function Calendar1999Card({
             </span>
           </div>
 
-          <div className="flex flex-1 flex-col justify-center gap-1 rounded-[var(--radius-chip)] bg-[var(--bg-item)] px-2.5 py-2">
+          <div className="flex flex-col gap-0.5">
             <div className="flex flex-wrap items-baseline justify-between gap-1.5">
               <div className="flex min-w-0 items-baseline gap-1.5">
                 <span className="wf-title-item truncate text-[var(--text-primary)]">
@@ -198,7 +198,7 @@ export function Calendar1999Card({
               </span>
             </div>
             <p className="wf-meta text-[var(--text-secondary)]">
-              {b.group} · 可在石榴 2 代电脑发送生日祝福
+              {b.group} · 石榴 2 代电脑可发送祝福
             </p>
           </div>
         </div>
@@ -216,10 +216,10 @@ export function Calendar1999Card({
             if (el) rowRefs.current.set(ch.id, el)
             else rowRefs.current.delete(ch.id)
           }}
-          className={`flex cursor-pointer select-none flex-col gap-2 rounded-[var(--radius-item)] border p-2.5 transition-colors ${
+          className={`flex cursor-pointer select-none flex-col gap-1.5 rounded-[var(--radius-item)] border px-2.5 py-2 transition-colors ${
             isChecked
-              ? 'border-[var(--accent-border)] bg-[color-mix(in_srgb,var(--accent)_6%,var(--bg-panel))]'
-              : 'border-[var(--border-hairline)] bg-[var(--bg-panel)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-panel-hover)]'
+              ? 'border-[var(--accent-border)] bg-[color-mix(in_srgb,var(--accent)_6%,var(--bg-item))]'
+              : 'border-[var(--border-hairline)] bg-[var(--bg-item)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-panel-hover)]'
           }`}
         >
           <div className="flex items-center justify-between gap-2">
@@ -235,7 +235,7 @@ export function Calendar1999Card({
                 className={`wf-badge font-semibold ${
                   isChecked
                     ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                    : 'bg-[var(--bg-card)] text-[var(--text-secondary)]'
+                    : 'bg-[var(--bg-panel)] text-[var(--text-secondary)]'
                 }`}
               >
                 任务
@@ -246,7 +246,7 @@ export function Calendar1999Card({
             </span>
           </div>
 
-          <div className="flex flex-1 flex-col justify-center rounded-[var(--radius-chip)] bg-[var(--bg-item)] px-2.5 py-2">
+          <div className="min-w-0">
             <div
               className={`wf-body font-semibold leading-snug ${
                 isChecked
@@ -261,7 +261,7 @@ export function Calendar1999Card({
             {ch.description && ch.description !== ch.title && (
               <p
                 title={ch.description}
-                className={`wf-meta mt-1 line-clamp-2 leading-relaxed ${
+                className={`wf-meta mt-0.5 line-clamp-2 leading-relaxed ${
                   isChecked
                     ? 'text-[var(--text-muted)]'
                     : 'text-[var(--text-secondary)]'
@@ -279,7 +279,7 @@ export function Calendar1999Card({
       return (
         <div
           key={`day-${entry.day}-reward`}
-          className="flex flex-col gap-2 rounded-[var(--radius-item)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-2.5"
+          className="flex flex-col gap-1.5 rounded-[var(--radius-item)] border border-[var(--border-hairline)] bg-[var(--bg-item)] px-2.5 py-2"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="wf-badge inline-flex items-center gap-1 bg-[var(--highlight-soft)] text-[var(--highlight-text)]">
@@ -291,15 +291,15 @@ export function Calendar1999Card({
             </span>
           </div>
 
-          <div className="flex flex-1 flex-col justify-center gap-1.5">
+          <div className="flex flex-col gap-1">
             {entry.rewards.map((opt, idx) => (
               <div
                 key={`${opt.itemType}-${idx}`}
-                className="flex items-center justify-between gap-2 rounded-[var(--radius-chip)] bg-[var(--bg-item)] px-2.5 py-1.5"
+                className="flex items-center justify-between gap-2 rounded-[var(--radius-chip)] bg-[var(--bg-panel)] px-2 py-1"
               >
                 <span
                   title={opt.name}
-                  className={`wf-body truncate font-semibold ${
+                  className={`wf-meta truncate font-semibold ${
                     opt.isHighValue
                       ? 'text-[var(--highlight-text)]'
                       : 'text-[var(--text-primary)]'
@@ -327,7 +327,7 @@ export function Calendar1999Card({
       return (
         <div
           key={`day-${entry.day}-upgrade`}
-          className="flex flex-col gap-2 rounded-[var(--radius-item)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-2.5"
+          className="flex flex-col gap-1.5 rounded-[var(--radius-item)] border border-[var(--border-hairline)] bg-[var(--bg-item)] px-2.5 py-2"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="wf-badge inline-flex items-center gap-1 bg-[var(--accent-soft)] text-[var(--accent-text)]">
@@ -339,14 +339,14 @@ export function Calendar1999Card({
             </span>
           </div>
 
-          <div className="flex flex-1 flex-col justify-between gap-1">
+          <div className="flex flex-col gap-1">
             {entry.upgrades.map((up, idx) => (
               <div
                 key={`${up.upgradePath}-${idx}`}
                 title={
                   up.description ? `${up.name}：${up.description}` : up.name
                 }
-                className="rounded-[var(--radius-chip)] bg-[var(--bg-item)] px-2.5 py-1.5"
+                className="rounded-[var(--radius-chip)] bg-[var(--bg-panel)] px-2 py-1"
               >
                 <div className="flex items-center justify-between gap-1.5">
                   <span className="wf-meta truncate font-semibold text-[var(--text-primary)]">
@@ -515,9 +515,12 @@ export function Calendar1999Card({
           </p>
         </div>
       ) : (
-        <div className={`grid items-start gap-2.5 ${gridColsClass}`}>
+        <div className={`grid items-stretch gap-3 ${gridColsClass}`}>
           {dayColumns.map((colEntries, colIdx) => (
-            <div key={`col-${colIdx}`} className="flex min-w-0 flex-col gap-2">
+            <div
+              key={`col-${colIdx}`}
+              className="flex min-w-0 flex-col gap-2 rounded-[var(--radius-panel)] border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-2.5"
+            >
               {colEntries.map(renderDayCard)}
             </div>
           ))}
