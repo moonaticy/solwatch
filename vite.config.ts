@@ -1,6 +1,44 @@
-import { defineConfig, loadEnv, type ProxyOptions } from 'vite'
+import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import packageJson from './package.json'
+
+function getBeijingTimestampInfo(date = new Date()): {
+  compact: string
+  iso: string
+} {
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Shanghai',
+    hour12: false,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  })
+  const parts = Object.fromEntries(
+    formatter.formatToParts(date).map((part) => [part.type, part.value]),
+  )
+  const hour = parts.hour === '24' ? '00' : parts.hour
+  return {
+    compact: `${parts.year}${parts.month}${parts.day}${hour}${parts.minute}${parts.second}`,
+    iso: `${parts.year}-${parts.month}-${parts.day}T${hour}:${parts.minute}:${parts.second}+08:00`,
+  }
+}
+
+function createShortBuildToken(
+  env?: Record<string, string | undefined>,
+): string {
+  const commitSha = (env?.GITHUB_SHA || env?.COMMIT_REF || '').trim()
+  if (commitSha.length >= 7) {
+    return commitSha.slice(0, 7)
+  }
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID().replace(/-/g, '').slice(0, 7)
+  }
+  return Math.random().toString(36).slice(2, 9)
+}
 
 const apiProxy: Record<string, string | ProxyOptions> = {
   '/api/warframe-cdn': {
@@ -39,13 +77,34 @@ export default defineConfig(({ command, mode }) => {
       ? env.VITE_BASE_PATH || (isNetlifyDeploy ? '/' : '/solwatch/')
       : '/'
 
+  const buildTime = getBeijingTimestampInfo()
+  const appVersion =
+    packageJson.version || processEnv?.npm_package_version || '0.1.0'
+  const buildId =
+    command === 'build'
+      ? `${appVersion}-${buildTime.compact}-${createShortBuildToken(processEnv)}`
+      : 'dev'
+
+  const versionManifestPlugin: Plugin = {
+    name: 'solwatch-version-manifest',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'version.json',
+        source: `${JSON.stringify({ buildId, builtAt: buildTime.iso }, null, 2)}\n`,
+      })
+    },
+  }
+
   return {
   base: basePath,
   clearScreen: false,
   define: {
     __SOLWATCH_NETLIFY_DEPLOY__: JSON.stringify(isNetlifyDeploy),
+    __SOLWATCH_BUILD_ID__: JSON.stringify(buildId),
   },
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), versionManifestPlugin],
   server: {
     port: 5173,
     strictPort: true,
