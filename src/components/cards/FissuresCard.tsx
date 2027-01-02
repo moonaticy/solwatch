@@ -294,6 +294,67 @@ export function FissuresCard({
   )
 
   const filterTransitionKey = `${effectiveActiveTab}-${selectedTier}-${selectedMission}`
+  const placeFiltersInHeader = !placeTabsInHeader
+
+  const missionFilterControls = (
+    <div className="flex shrink-0 items-center gap-1">
+      {hasActiveFilters && placeFiltersInHeader && (
+        <button
+          type="button"
+          onClick={clearFissureRuntimeFilters}
+          onDoubleClick={resetFissureFilters}
+          aria-label="重置纪元与任务筛选条件"
+          title="清空纪元与任务筛选条件"
+          className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
+        >
+          <FilterX className="h-3 w-3" />
+        </button>
+      )}
+
+      <SearchableSelect
+        size="sm"
+        compact
+        active={selectedMission !== 'ALL'}
+        triggerLabel={selectedMission === 'ALL' ? '任务' : undefined}
+        popoverAlign="end"
+        popoverClassName="min-w-[164px]"
+        value={selectedMission}
+        options={missionFilterSelectOptions}
+        onChange={setFissureMission}
+        placeholder="任务"
+        ariaLabel="按任务类型筛选裂缝"
+        emptyText="无匹配"
+        className={
+          placeFiltersInHeader
+            ? 'min-w-[58px] max-w-[84px] shrink-0'
+            : 'min-w-[68px] max-w-[96px] shrink-0'
+        }
+      />
+
+      <MissionFilterHighlightPopover
+        mode="fissureHighlight"
+        title="虚空裂缝"
+        missionOptions={missionOptions}
+        highlightedMissions={highlightedMissions}
+        onToggleHighlightedMission={toggleFissureHighlightedMission}
+        onClearHighlightedMissions={() => setFissureHighlightedMissions([])}
+        disabled={isEditMode && isGridMode}
+      />
+
+      {hasActiveFilters && !placeFiltersInHeader && (
+        <button
+          type="button"
+          onClick={clearFissureRuntimeFilters}
+          onDoubleClick={resetFissureFilters}
+          aria-label="重置纪元与任务筛选条件"
+          title="清空纪元与任务筛选条件"
+          className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
+        >
+          <FilterX className="h-3 w-3" />
+        </button>
+      )}
+    </div>
+  )
 
   return (
     <CardShell
@@ -325,6 +386,8 @@ export function FissuresCard({
             aria-label="虚空裂缝分类切换"
             className="[--rs-h:28px] [--rs-font:12px] [--rs-pad:10px] [--rs-min:40px]"
           />
+        ) : placeFiltersInHeader ? (
+          missionFilterControls
         ) : undefined
       }
       editConfig={{
@@ -490,7 +553,7 @@ export function FissuresCard({
             />
           )}
 
-          {/* 完整纪元（w<=4 缩写为 全/古/前/中/后/魂/全 并换行排布任务筛选；拉回 w>=6 自动复原完整文案与单行排布） */}
+          {/* 完整纪元（w<=4 缩写为 全/古/前/中/后/魂/全，任务筛选与关注移至顶栏靠右；拉回 w>=6 自动复原完整文案与单行排布） */}
           <div
             className={`flex gap-1.5 ${
               isCompactTierLabels
@@ -578,52 +641,7 @@ export function FissuresCard({
               })}
             </div>
 
-            <div
-              className={`flex shrink-0 items-center gap-1 ${
-                isCompactTierLabels ? 'justify-between' : ''
-              }`}
-            >
-              <SearchableSelect
-                size="sm"
-                compact
-                active={selectedMission !== 'ALL'}
-                triggerLabel={selectedMission === 'ALL' ? '任务' : undefined}
-                popoverAlign="end"
-                popoverClassName="min-w-[168px]"
-                value={selectedMission}
-                options={missionFilterSelectOptions}
-                onChange={setFissureMission}
-                placeholder="任务"
-                ariaLabel="按任务类型筛选裂缝"
-                emptyText="无匹配"
-                className="min-w-[68px] max-w-[96px] shrink-0"
-              />
-
-              <MissionFilterHighlightPopover
-                mode="fissureHighlight"
-                title="虚空裂缝"
-                missionOptions={missionOptions}
-                highlightedMissions={highlightedMissions}
-                onToggleHighlightedMission={toggleFissureHighlightedMission}
-                onClearHighlightedMissions={() =>
-                  setFissureHighlightedMissions([])
-                }
-                disabled={isEditMode && isGridMode}
-              />
-
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  onClick={clearFissureRuntimeFilters}
-                  onDoubleClick={resetFissureFilters}
-                  aria-label="重置纪元与任务筛选条件"
-                  title="清空纪元与任务筛选条件"
-                  className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
-                >
-                  <FilterX className="h-3 w-3" />
-                </button>
-              )}
-            </div>
+            {!placeFiltersInHeader && missionFilterControls}
           </div>
         </div>
 
